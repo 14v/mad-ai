@@ -50,13 +50,19 @@ core/
   datastore         User preferences via typed DataStore
   data              Repositories (offline-first), NetworkMonitor, SyncManager API
   domain            Use cases for logic spanning several repositories
+  designsystem      Theme (brand + dynamic color), typography, Material Symbols icons, base components
+  ui                Domain-aware UI: weather condition icons/labels, unit formatting, CityItem
   testing           Test doubles (repositories, NetworkMonitor, SyncManager), MainDispatcherRule, test data
+feature/
+  search            City search & saved-city management
 sync/
   work              WorkManager sync: SyncWorker (@HiltWorker), periodic + on-demand scheduling
 ```
 
 ```
-app ──► sync:work ──► core:data ──► core:network ─┐
+app ──► feature:* ──► core:ui ──► core:designsystem
+ │          └───────► core:domain, core:data
+ └────► sync:work ──► core:data ──► core:network ─┐
   │                      ▲    ├───► core:database ├──► core:model, core:common
   └────► core:domain ────┘    └───► core:datastore┘
 ```
@@ -70,6 +76,22 @@ Dependency rules:
 - Test doubles in `core:testing` are hand-written fakes (no mocking library): they implement the same
   interfaces as production code, so tests exercise behavior rather than interactions.
 - Implementation classes are `internal`; modules expose interfaces and Hilt bindings.
+
+### UI conventions
+
+- **Route / Screen split.** `XxxRoute` gets the ViewModel and collects state;
+  `XxxScreen` is stateless, takes `UiState` + lambdas, and is what previews and UI tests use.
+- **UI state** is a single `StateFlow<XxxUiState>` built with `combine(...).stateIn(WhileSubscribed(5s))`.
+  Loading/error/success are modelled as sealed interfaces.
+- **Events as state.** Navigation requests are fields in the UI state (`openCityId`) that the UI
+  consumes and acknowledges, instead of `Channel`/`SharedFlow` events that can be lost.
+- **Text input** uses the state-based `TextField(TextFieldState)`; the ViewModel observes the text
+  via `snapshotFlow` and debounces it.
+- **Stability.** `compose_compiler_config.conf` marks `kotlin.collections.*` and `core:model` types as
+  stable, so plain `List`s and domain models can be used in UI state without wrapper types.
+- **Icons** are Material Symbols vector drawables (`BreezeIcons`), not `material-icons-extended`.
+- **Previews.** `@PreviewThemes` / `@PreviewDevices` multi-previews, plus a `PreviewParameterProvider`
+  that renders every UI state.
 
 ### Convention plugins
 

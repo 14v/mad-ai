@@ -32,6 +32,8 @@ sealed interface MainActivityUiState {
     /** Keep the splash screen up until settings are loaded, so the theme doesn't flash. */
     fun shouldKeepSplashScreen() = this is Loading
 
+    fun shouldUseDynamicColor(): Boolean = this is Success && userData.useDynamicColor
+
     fun shouldUseDarkTheme(isSystemDarkTheme: Boolean): Boolean = when (this) {
         Loading -> isSystemDarkTheme
 

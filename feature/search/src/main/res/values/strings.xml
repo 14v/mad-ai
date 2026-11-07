@@ -1,0 +1,19 @@
+<resources>
+    <string name="feature_search_hint">Search for a city</string>
+    <string name="feature_search_back">Back</string>
+    <string name="feature_search_clear">Clear search</string>
+    <string name="feature_search_saved_cities">Saved cities</string>
+    <string name="feature_search_remove_city">Remove %1$s</string>
+    <string name="feature_search_add_city">Add %1$s</string>
+    <string name="feature_search_saved">Saved</string>
+    <string name="feature_search_loading">Searching</string>
+    <string name="feature_search_empty_title">No cities yet</string>
+    <string name="feature_search_empty_body">Search for a city to see its weather.</string>
+    <string name="feature_search_no_results_title">No matches for \"%1$s\"</string>
+    <string name="feature_search_no_results_body">Check the spelling or try a nearby larger city.</string>
+    <string name="feature_search_offline_title">You\'re offline</string>
+    <string name="feature_search_offline_body">Search needs an internet connection. Saved cities still work.</string>
+    <string name="feature_search_error_title">Search failed</string>
+    <string name="feature_search_error_body">Something went wrong. Please try again.</string>
+    <string name="feature_search_retry">Retry</string>
+</resources>

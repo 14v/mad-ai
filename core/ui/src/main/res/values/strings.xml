@@ -1,0 +1,16 @@
+<resources>
+    <string name="core_ui_condition_clear">Clear</string>
+    <string name="core_ui_condition_mainly_clear">Mainly clear</string>
+    <string name="core_ui_condition_partly_cloudy">Partly cloudy</string>
+    <string name="core_ui_condition_overcast">Overcast</string>
+    <string name="core_ui_condition_fog">Fog</string>
+    <string name="core_ui_condition_drizzle">Drizzle</string>
+    <string name="core_ui_condition_freezing_drizzle">Freezing drizzle</string>
+    <string name="core_ui_condition_rain">Rain</string>
+    <string name="core_ui_condition_freezing_rain">Freezing rain</string>
+    <string name="core_ui_condition_snow">Snow</string>
+    <string name="core_ui_condition_rain_showers">Rain showers</string>
+    <string name="core_ui_condition_snow_showers">Snow showers</string>
+    <string name="core_ui_condition_thunderstorm">Thunderstorm</string>
+    <string name="core_ui_condition_unknown">Unknown</string>
+</resources>

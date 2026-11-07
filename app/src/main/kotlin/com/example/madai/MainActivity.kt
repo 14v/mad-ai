@@ -12,6 +12,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.madai.core.designsystem.theme.BreezeTheme
 import com.example.madai.ui.BreezeApp
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -37,7 +38,12 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
 
-            BreezeApp(darkTheme = darkTheme)
+            BreezeTheme(
+                darkTheme = darkTheme,
+                dynamicColor = uiState.shouldUseDynamicColor(),
+            ) {
+                BreezeApp()
+            }
         }
     }
 }

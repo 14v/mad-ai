@@ -35,12 +35,13 @@ android {
 
 dependencies {
     implementation(projects.core.data)
+    implementation(projects.core.designsystem)
+    implementation(projects.feature.search)
     implementation(projects.sync.work)
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
-    implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.hilt.work)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel)
