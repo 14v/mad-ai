@@ -1,0 +1,119 @@
+{
+  "latitude": 52.528915,
+  "longitude": 13.423877,
+  "generationtime_ms": 134.73904132843018,
+  "utc_offset_seconds": 3600,
+  "timezone": "Europe/Berlin",
+  "timezone_abbreviation": "GMT+1",
+  "elevation": 46.0,
+  "current_units": {
+    "time": "iso8601",
+    "interval": "seconds",
+    "temperature_2m": "\u00b0C",
+    "relative_humidity_2m": "%",
+    "apparent_temperature": "\u00b0C",
+    "is_day": "",
+    "weather_code": "wmo code",
+    "wind_speed_10m": "km/h",
+    "wind_direction_10m": "\u00b0",
+    "pressure_msl": "hPa"
+  },
+  "current": {
+    "time": "2026-11-07T18:30",
+    "interval": 900,
+    "temperature_2m": 3.5,
+    "relative_humidity_2m": 86,
+    "apparent_temperature": 0.5,
+    "is_day": 0,
+    "weather_code": 3,
+    "wind_speed_10m": 7.9,
+    "wind_direction_10m": 141,
+    "pressure_msl": 1027.1
+  },
+  "hourly_units": {
+    "time": "iso8601",
+    "temperature_2m": "\u00b0C",
+    "weather_code": "wmo code",
+    "precipitation_probability": "%",
+    "is_day": ""
+  },
+  "hourly": {
+    "time": [
+      "2026-11-07T18:00",
+      "2026-11-07T19:00",
+      "2026-11-07T20:00"
+    ],
+    "temperature_2m": [
+      3.9,
+      3.2,
+      2.8
+    ],
+    "weather_code": [
+      3,
+      3,
+      3
+    ],
+    "precipitation_probability": [
+      0,
+      0,
+      null
+    ],
+    "is_day": [
+      0,
+      0,
+      0
+    ]
+  },
+  "daily_units": {
+    "time": "iso8601",
+    "weather_code": "wmo code",
+    "temperature_2m_max": "\u00b0C",
+    "temperature_2m_min": "\u00b0C",
+    "sunrise": "iso8601",
+    "sunset": "iso8601",
+    "precipitation_probability_max": "%",
+    "uv_index_max": ""
+  },
+  "daily": {
+    "time": [
+      "2026-11-07",
+      "2026-11-08",
+      "2026-11-09"
+    ],
+    "weather_code": [
+      51,
+      45,
+      45
+    ],
+    "temperature_2m_max": [
+      6.2,
+      7.6,
+      6.9
+    ],
+    "temperature_2m_min": [
+      1.1,
+      1.1,
+      1.2
+    ],
+    "sunrise": [
+      "2026-11-07T07:13",
+      "2026-11-08T07:15",
+      "2026-11-09T07:17"
+    ],
+    "sunset": [
+      "2026-11-07T16:25",
+      "2026-11-08T16:24",
+      "2026-11-09T16:22"
+    ],
+    "precipitation_probability_max": [
+      0,
+      0,
+      3
+    ],
+    "uv_index_max": [
+      1.85,
+      1.8,
+      1.3
+    ]
+  }
+}

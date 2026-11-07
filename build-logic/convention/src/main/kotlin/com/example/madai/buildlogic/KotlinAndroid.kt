@@ -4,6 +4,7 @@ import com.android.build.api.dsl.CommonExtension
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension
+import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -26,6 +27,11 @@ internal fun Project.configureKotlinAndroid(commonExtension: CommonExtension) {
         lint.checkDependencies = true
     }
     configureKotlinCompilation()
+
+    tasks.withType<Test>().configureEach {
+        // Robolectric's Android 16+ sandbox reflects into JDK internals.
+        jvmArgs("--add-opens=java.base/jdk.internal.access=ALL-UNNAMED")
+    }
 }
 
 internal fun Project.configureKotlinJvm() {
@@ -44,10 +50,6 @@ private fun Project.configureKotlinCompilation() {
             }
             val warningsAsErrors = providers.gradleProperty("warningsAsErrors").orNull.toBoolean()
             allWarningsAsErrors.set(warningsAsErrors)
-            optIn.addAll(
-                "kotlinx.coroutines.ExperimentalCoroutinesApi",
-                "kotlinx.coroutines.FlowPreview",
-            )
         }
     }
 }

@@ -13,6 +13,11 @@ pluginManagement {
     }
 }
 
+plugins {
+    // Auto-provisions the JDK requested in gradle/gradle-daemon-jvm.properties.
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -31,3 +36,8 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 rootProject.name = "Breeze"
 include(":app")
+include(":core:common")
+include(":core:model")
+include(":core:network")
+include(":core:database")
+include(":core:datastore")
