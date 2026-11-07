@@ -1,6 +1,5 @@
 package com.example.madai.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -16,8 +15,8 @@ import androidx.compose.ui.tooling.preview.Preview
 
 /** Root composable. Will host the design system theme and Navigation 3 in later steps. */
 @Composable
-fun BreezeApp(modifier: Modifier = Modifier) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
+fun BreezeApp(darkTheme: Boolean, modifier: Modifier = Modifier) {
+    MaterialTheme(colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()) {
         Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
             Box(
                 modifier = Modifier
@@ -34,5 +33,5 @@ fun BreezeApp(modifier: Modifier = Modifier) {
 @Preview
 @Composable
 private fun BreezeAppPreview() {
-    BreezeApp()
+    BreezeApp(darkTheme = false)
 }

@@ -34,11 +34,19 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.data)
+    implementation(projects.sync.work)
+
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.hilt.work)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.profileinstaller)
+    implementation(libs.androidx.work.ktx)
     implementation(libs.timber)
+
+    testImplementation(projects.core.testing)
 }

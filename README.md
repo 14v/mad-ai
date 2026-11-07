@@ -25,6 +25,10 @@ The app follows the [official architecture guidance](https://developer.android.c
 
 - **Offline-first.** The database is the single source of truth. The UI only observes Room/DataStore
   flows; the network is used solely to refresh the local cache (on demand or via WorkManager).
+- **Freshness policy.** A forecast is re-downloaded only when older than 30 minutes, unless forced
+  (pull-to-refresh). `Clock` is injected so the policy is unit-testable.
+- **Background sync.** WorkManager refreshes every saved city hourly (network-constrained, exponential
+  backoff, max 3 attempts per run) and once at app start. `SyncManager.isSyncing` exposes progress to the UI.
 - **Canonical units.** Network and database always use metric (°C, km/h). Conversion to the user's
   preferred units happens at the presentation edge via value classes (`Temperature`, `WindSpeed`).
 - **Layered models.** Each layer owns its types: `Network*` DTOs → `*Entity` (Room) → domain models
@@ -44,12 +48,27 @@ core/
   network           Open-Meteo API: Ktor client, DTOs
   database          Room DB, DAOs, entities, entity → model mappers
   datastore         User preferences via typed DataStore
+  data              Repositories (offline-first), NetworkMonitor, SyncManager API
+  domain            Use cases for logic spanning several repositories
+  testing           Test doubles (repositories, NetworkMonitor, SyncManager), MainDispatcherRule, test data
+sync/
+  work              WorkManager sync: SyncWorker (@HiltWorker), periodic + on-demand scheduling
+```
+
+```
+app ──► sync:work ──► core:data ──► core:network ─┐
+  │                      ▲    ├───► core:database ├──► core:model, core:common
+  └────► core:domain ────┘    └───► core:datastore┘
 ```
 
 Dependency rules:
 - `core:model` and `core:common` are pure JVM modules — fastest to build and test.
-- `core:network`, `core:database`, `core:datastore` are *sources*; only the data layer (`core:data`,
-  next step) combines them. Features never talk to sources directly.
+- `core:network`, `core:database`, `core:datastore` are *sources*; only `core:data` combines them.
+  Features never talk to sources directly.
+- `core:domain` is optional per call site: ViewModels read repositories directly unless the logic
+  spans several repositories (e.g. adding a city = save + select + fetch forecast).
+- Test doubles in `core:testing` are hand-written fakes (no mocking library): they implement the same
+  interfaces as production code, so tests exercise behavior rather than interactions.
 - Implementation classes are `internal`; modules expose interfaces and Hilt bindings.
 
 ### Convention plugins

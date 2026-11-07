@@ -8,6 +8,7 @@ import com.example.madai.core.database.model.CurrentWeatherEntity
 import com.example.madai.core.database.model.DailyForecastEntity
 import com.example.madai.core.database.model.HourlyForecastEntity
 import com.example.madai.core.database.model.PopulatedForecast
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -15,6 +16,9 @@ interface ForecastDao {
     @Transaction
     @Query("SELECT * FROM current_weather WHERE city_id = :cityId")
     fun observeForecast(cityId: Long): Flow<PopulatedForecast?>
+
+    @Query("SELECT fetched_at FROM current_weather WHERE city_id = :cityId")
+    suspend fun getFetchedAt(cityId: Long): Instant?
 
     /** Atomically swaps the stored forecast so observers never see a half-written state. */
     @Transaction

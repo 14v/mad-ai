@@ -45,7 +45,7 @@ class ForecastDaoTest {
 
     @Test
     fun `forecast is returned with hourly and daily rows sorted`() = runTest {
-        cityDao.upsertCity(testCity(1))
+        cityDao.insertOrIgnoreCity(testCity(1))
         forecastDao.replaceForecast(
             current = testCurrent(1),
             hourly = listOf(testHourly(1, hour = 14), testHourly(1, hour = 12), testHourly(1, hour = 13)),
@@ -61,7 +61,7 @@ class ForecastDaoTest {
 
     @Test
     fun `replaceForecast drops stale rows`() = runTest {
-        cityDao.upsertCity(testCity(1))
+        cityDao.insertOrIgnoreCity(testCity(1))
         forecastDao.replaceForecast(testCurrent(1), listOf(testHourly(1, 10), testHourly(1, 11)), emptyList())
         forecastDao.replaceForecast(testCurrent(1), listOf(testHourly(1, 12)), emptyList())
 
@@ -71,9 +71,28 @@ class ForecastDaoTest {
     }
 
     @Test
+    fun `re-inserting a saved city keeps the original row`() = runTest {
+        cityDao.insertOrIgnoreCity(testCity(1))
+        cityDao.insertOrIgnoreCity(testCity(1).copy(name = "Renamed", addedAt = Instant.fromEpochMilliseconds(99)))
+
+        val city = cityDao.getCity(1)!!
+
+        assertEquals("City 1", city.name)
+        assertEquals(Instant.fromEpochMilliseconds(1), city.addedAt)
+    }
+
+    @Test
+    fun `getFetchedAt returns null when nothing is cached`() = runTest {
+        cityDao.insertOrIgnoreCity(testCity(1))
+        assertNull(forecastDao.getFetchedAt(1))
+        forecastDao.replaceForecast(testCurrent(1), emptyList(), emptyList())
+        assertEquals(Instant.fromEpochMilliseconds(0), forecastDao.getFetchedAt(1))
+    }
+
+    @Test
     fun `deleting a city cascades to its forecast`() = runTest {
-        cityDao.upsertCity(testCity(1))
-        cityDao.upsertCity(testCity(2))
+        cityDao.insertOrIgnoreCity(testCity(1))
+        cityDao.insertOrIgnoreCity(testCity(2))
         forecastDao.replaceForecast(testCurrent(1), listOf(testHourly(1, 10)), listOf(testDaily(1, 8)))
         forecastDao.replaceForecast(testCurrent(2), listOf(testHourly(2, 10)), listOf(testDaily(2, 8)))
 
