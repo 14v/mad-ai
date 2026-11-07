@@ -1,4 +1,4 @@
-package com.example.madai.core.data.testdoubles
+package com.example.madai.core.testing.util
 
 import kotlin.time.Clock
 import kotlin.time.Duration

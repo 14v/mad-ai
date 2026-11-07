@@ -24,5 +24,11 @@ class TestForecastRepository : ForecastRepository {
         refreshedCityIds += cityId
     }
 
-    override suspend fun refreshAll(): Boolean = refreshError == null
+    var refreshAllCalls = 0
+        private set
+
+    override suspend fun refreshAll(force: Boolean): Boolean {
+        refreshAllCalls++
+        return refreshError == null
+    }
 }

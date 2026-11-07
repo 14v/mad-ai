@@ -1,14 +1,86 @@
 package com.example.madai.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.metadata
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import com.example.madai.R
+import com.example.madai.core.designsystem.component.BreezeMessage
+import com.example.madai.core.designsystem.icon.BreezeIcons
+import com.example.madai.feature.forecast.CityListNavKey
+import com.example.madai.feature.forecast.ForecastNavKey
+import com.example.madai.feature.forecast.citylist.CityListRoute
+import com.example.madai.feature.forecast.detail.ForecastRoute
+import com.example.madai.feature.search.SearchNavKey
 import com.example.madai.feature.search.SearchRoute
+import com.example.madai.navigation.BreezeNavigator
+import com.example.madai.navigation.DetailPaneKey
+import com.example.madai.navigation.ListPaneKey
+import com.example.madai.navigation.rememberListDetailSceneStrategy
 
-/** Root composable. Navigation 3 replaces this single destination in the next step. */
+/**
+ * Root composable: the navigation graph.
+ *
+ * The back stack starts as [city list, forecast of the last viewed city], so phones open straight
+ * into the forecast and Back reveals the list, while wide windows show both side by side.
+ * `rememberNavBackStack` persists it across configuration changes and process death.
+ */
 @Composable
-fun BreezeApp(modifier: Modifier = Modifier) {
-    SearchRoute(
-        onOpenCity = { /* Forecast screen arrives with navigation in the next step. */ },
-        modifier = modifier,
+fun BreezeApp(initialCityId: Long?, modifier: Modifier = Modifier) {
+    val backStack = rememberNavBackStack(
+        *listOfNotNull(CityListNavKey, initialCityId?.let(::ForecastNavKey)).toTypedArray(),
     )
+    val navigator = remember(backStack) { BreezeNavigator(backStack) }
+    val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>(detailPlaceholder = { DetailPlaceholder() })
+
+    Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        NavDisplay(
+            backStack = backStack,
+            onBack = navigator::goBack,
+            entryDecorators = listOf(
+                // Keeps rememberSaveable state per entry, then scopes ViewModels to each entry.
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator(),
+            ),
+            sceneStrategies = listOf(listDetailStrategy),
+            entryProvider = entryProvider {
+                entry<CityListNavKey>(metadata = metadata { put(ListPaneKey, true) }) {
+                    CityListRoute(
+                        onCityClick = navigator::openCity,
+                        onManageCitiesClick = navigator::openSearch,
+                    )
+                }
+                entry<ForecastNavKey>(metadata = metadata { put(DetailPaneKey, true) }) { key ->
+                    ForecastRoute(
+                        cityId = key.cityId,
+                        // On wide windows the forecast always sits next to the list.
+                        showBackButton = !listDetailStrategy.isWide,
+                        onBackClick = navigator::goBack,
+                        onCityMissing = { navigator.closeCity(key.cityId) },
+                    )
+                }
+                entry<SearchNavKey> {
+                    SearchRoute(
+                        onOpenCity = navigator::openCity,
+                        onBackClick = navigator::goBack,
+                    )
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun DetailPlaceholder() {
+    BreezeMessage(icon = BreezeIcons.LocationCity, title = stringResource(R.string.select_city))
 }

@@ -2,12 +2,12 @@ package com.example.madai.core.data.repository
 
 import com.example.madai.core.data.testdoubles.TestBreezeNetworkDataSource
 import com.example.madai.core.data.testdoubles.TestCityDao
-import com.example.madai.core.data.testdoubles.TestClock
 import com.example.madai.core.data.testdoubles.TestForecastDao
 import com.example.madai.core.data.testdoubles.testNetworkForecast
 import com.example.madai.core.database.model.CityEntity
 import com.example.madai.core.model.Temperature
 import com.example.madai.core.model.WeatherCondition
+import com.example.madai.core.testing.util.TestClock
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals

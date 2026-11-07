@@ -1,6 +1,7 @@
 import com.android.build.api.dsl.LibraryExtension
 import com.example.madai.buildlogic.libs
 import com.example.madai.buildlogic.library
+import com.example.madai.buildlogic.pluginId
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.apply
@@ -12,6 +13,8 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         apply(plugin = "madai.android.library.compose")
         apply(plugin = "madai.hilt")
+        // Navigation keys are @Serializable so the back stack survives process death.
+        apply(plugin = libs.pluginId("kotlin-serialization"))
 
         extensions.configure<LibraryExtension> {
             // Robolectric needs merged resources to render Compose UI tests on the JVM.
@@ -27,6 +30,7 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
             add("implementation", libs.library("androidx-lifecycle-runtime-compose"))
             add("implementation", libs.library("androidx-lifecycle-viewmodel-compose"))
             add("implementation", libs.library("androidx-navigation3-runtime"))
+            add("implementation", libs.library("kotlinx-serialization-core"))
 
             add("testImplementation", project(":core:testing"))
             add("testImplementation", libs.library("androidx-compose-ui-test-junit4"))

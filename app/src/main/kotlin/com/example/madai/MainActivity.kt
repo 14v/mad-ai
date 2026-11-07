@@ -42,7 +42,11 @@ class MainActivity : ComponentActivity() {
                 darkTheme = darkTheme,
                 dynamicColor = uiState.shouldUseDynamicColor(),
             ) {
-                BreezeApp()
+                // The splash screen stays up while Loading, so there's nothing to draw yet.
+                // Starting navigation only once settings are loaded lets it open the last viewed city.
+                (uiState as? MainActivityUiState.Success)?.let { state ->
+                    BreezeApp(initialCityId = state.userData.selectedCityId)
+                }
             }
         }
     }

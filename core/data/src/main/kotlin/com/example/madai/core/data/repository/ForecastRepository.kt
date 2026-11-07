@@ -15,5 +15,5 @@ interface ForecastRepository {
     suspend fun refresh(cityId: Long, force: Boolean = false)
 
     /** Refreshes all saved cities concurrently. @return `true` if every refresh succeeded. */
-    suspend fun refreshAll(): Boolean
+    suspend fun refreshAll(force: Boolean = false): Boolean
 }

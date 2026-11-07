@@ -13,4 +13,5 @@
     <string name="core_ui_condition_snow_showers">Snow showers</string>
     <string name="core_ui_condition_thunderstorm">Thunderstorm</string>
     <string name="core_ui_condition_unknown">Unknown</string>
+    <string name="core_ui_offline">You\'re offline. Showing saved data.</string>
 </resources>

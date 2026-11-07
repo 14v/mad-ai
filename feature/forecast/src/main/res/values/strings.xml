@@ -1,0 +1,32 @@
+<resources>
+    <string name="feature_forecast_cities_title">Breeze</string>
+    <string name="feature_forecast_add_city">Add city</string>
+    <string name="feature_forecast_manage_cities">Manage cities</string>
+    <string name="feature_forecast_no_cities_title">No cities yet</string>
+    <string name="feature_forecast_no_cities_body">Add a city to see its forecast here.</string>
+    <string name="feature_forecast_high_low">H:%1$s  L:%2$s</string>
+    <string name="feature_forecast_back">Back</string>
+    <string name="feature_forecast_loading">Loading forecast</string>
+    <string name="feature_forecast_no_data_title">No forecast yet</string>
+    <string name="feature_forecast_no_data_body">Connect to the internet to download the forecast.</string>
+    <string name="feature_forecast_retry">Retry</string>
+    <string name="feature_forecast_refresh_failed">Couldn\'t update the forecast</string>
+    <string name="feature_forecast_feels_like">Feels like %1$s</string>
+    <string name="feature_forecast_updated">Updated %1$s</string>
+    <string name="feature_forecast_hourly_title">Hourly forecast</string>
+    <string name="feature_forecast_daily_title">%1$d-day forecast</string>
+    <string name="feature_forecast_now">Now</string>
+    <string name="feature_forecast_today">Today</string>
+    <string name="feature_forecast_details_title">Details</string>
+    <string name="feature_forecast_detail_feels_like">Feels like</string>
+    <string name="feature_forecast_detail_humidity">Humidity</string>
+    <string name="feature_forecast_detail_wind">Wind</string>
+    <string name="feature_forecast_detail_pressure">Pressure</string>
+    <string name="feature_forecast_detail_uv">UV index</string>
+    <string name="feature_forecast_detail_sun">Sunrise / sunset</string>
+    <string name="feature_forecast_pressure_value">%1$d hPa</string>
+    <plurals name="feature_forecast_wind_from">
+        <item quantity="one">Wind from %1$d degree</item>
+        <item quantity="other">Wind from %1$d degrees</item>
+    </plurals>
+</resources>

@@ -3,8 +3,8 @@ package com.example.madai.core.data.repository
 import app.cash.turbine.test
 import com.example.madai.core.data.testdoubles.TestBreezeNetworkDataSource
 import com.example.madai.core.data.testdoubles.TestCityDao
-import com.example.madai.core.data.testdoubles.TestClock
 import com.example.madai.core.network.model.NetworkCity
+import com.example.madai.core.testing.util.TestClock
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

@@ -49,9 +49,9 @@ internal class OfflineFirstForecastRepository @Inject constructor(
         }
     }
 
-    override suspend fun refreshAll(): Boolean = coroutineScope {
+    override suspend fun refreshAll(force: Boolean): Boolean = coroutineScope {
         cityDao.getCities()
-            .map { city -> async { suspendRunCatching { refresh(city.id) } } }
+            .map { city -> async { suspendRunCatching { refresh(city.id, force) } } }
             .awaitAll()
             .all { it.isSuccess }
     }

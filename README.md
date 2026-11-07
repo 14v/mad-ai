@@ -29,6 +29,8 @@ The app follows the [official architecture guidance](https://developer.android.c
   (pull-to-refresh). `Clock` is injected so the policy is unit-testable.
 - **Background sync.** WorkManager refreshes every saved city hourly (network-constrained, exponential
   backoff, max 3 attempts per run) and once at app start. `SyncManager.isSyncing` exposes progress to the UI.
+- **Aging cache.** Past hours and days are dropped when cached data is read (in the city's own time
+  zone), so an offline user never sees yesterday labelled as "Today".
 - **Canonical units.** Network and database always use metric (°C, km/h). Conversion to the user's
   preferred units happens at the presentation edge via value classes (`Temperature`, `WindSpeed`).
 - **Layered models.** Each layer owns its types: `Network*` DTOs → `*Entity` (Room) → domain models
@@ -40,7 +42,7 @@ The app follows the [official architecture guidance](https://developer.android.c
 ## Modules
 
 ```
-app                 Application, MainActivity, root navigation & theme
+app                 Application, MainActivity, Navigation 3 graph, list-detail scene strategy
 build-logic         Convention plugins shared by all modules (madai.*)
 core/
   model             Pure Kotlin domain models (no Android)
@@ -51,9 +53,11 @@ core/
   data              Repositories (offline-first), NetworkMonitor, SyncManager API
   domain            Use cases for logic spanning several repositories
   designsystem      Theme (brand + dynamic color), typography, Material Symbols icons, base components
-  ui                Domain-aware UI: weather condition icons/labels, unit formatting, CityItem
+  ui                Domain-aware UI: condition icons/labels, unit formatting, CityItem,
+                    weather-tinted backgrounds, OfflineBanner
   testing           Test doubles (repositories, NetworkMonitor, SyncManager), MainDispatcherRule, test data
 feature/
+  forecast          City list (with current conditions) and the full forecast screen
   search            City search & saved-city management
 sync/
   work              WorkManager sync: SyncWorker (@HiltWorker), periodic + on-demand scheduling
@@ -92,6 +96,26 @@ Dependency rules:
 - **Icons** are Material Symbols vector drawables (`BreezeIcons`), not `material-icons-extended`.
 - **Previews.** `@PreviewThemes` / `@PreviewDevices` multi-previews, plus a `PreviewParameterProvider`
   that renders every UI state.
+
+### Navigation
+
+[Navigation 3](https://developer.android.com/guide/navigation/navigation-3): the back stack is a
+plain snapshot list of `@Serializable` `NavKey`s that the app owns.
+
+- **Keys live in features** (`CityListNavKey`, `ForecastNavKey(cityId)`, `SearchNavKey`); the graph
+  (`BreezeApp`) and all back stack changes (`BreezeNavigator`) live in `app`. Features expose
+  callbacks such as `onOpenCity` and never navigate themselves.
+- **Process death**: `rememberNavBackStack` persists the keys; per-entry decorators keep
+  `rememberSaveable` state and scope a `ViewModelStore` to each entry, so a ViewModel is cleared
+  when its entry is popped.
+- **Arguments** reach ViewModels through Hilt assisted injection
+  (`hiltViewModel<ForecastViewModel, Factory> { it.create(cityId) }`), not through `SavedStateHandle` key strings.
+- **Adaptive list-detail**: a custom `ListDetailSceneStrategy` shows the list and forecast side by side
+  from 600dp wide. Entries opt in with typed metadata (`ListPaneKey`, `DetailPaneKey`). On compact
+  windows it returns `null` and `NavDisplay` falls back to single-pane navigation. The back stack is the
+  same in both layouts (`[CityList, Forecast(id)]`), so rotating or unfolding the device keeps your place.
+- **Start destination**: the last viewed city's forecast on top of the city list. The splash screen
+  stays up until settings are loaded, so the initial back stack is correct from the first frame.
 
 ### Convention plugins
 
