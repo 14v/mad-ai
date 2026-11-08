@@ -50,7 +50,7 @@ import com.example.madai.core.model.WindSpeedUnit
 import com.example.madai.core.ui.OfflineBanner
 import com.example.madai.core.ui.weatherBackgroundBrush
 import com.example.madai.feature.forecast.R
-import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 
@@ -173,6 +173,7 @@ private fun ForecastContent(state: ForecastUiState.Success, onRetry: () -> Unit)
                         current = forecast.current,
                         today = today,
                         fetchedAt = forecast.fetchedAt,
+                        now = state.now,
                         unit = state.temperatureUnit,
                         modifier = contentModifier,
                     )
@@ -252,7 +253,7 @@ private fun ForecastScreenPreview() {
                 uvIndexMax = 1.4,
             )
         },
-        fetchedAt = Clock.System.now(),
+        fetchedAt = Instant.parse("2026-11-08T11:55:00Z"),
     )
     BreezeTheme {
         ForecastScreen(
@@ -264,6 +265,7 @@ private fun ForecastScreenPreview() {
                 isRefreshing = false,
                 isOffline = false,
                 showRefreshError = false,
+                now = Instant.parse("2026-11-08T12:00:00Z"),
             ),
             showBackButton = true,
             onBackClick = {},

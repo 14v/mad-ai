@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.madai.android.application)
     alias(libs.plugins.madai.android.application.compose)
     alias(libs.plugins.madai.hilt)
+    alias(libs.plugins.baselineprofile)
 }
 
 android {
@@ -33,7 +34,16 @@ android {
     }
 }
 
+baselineProfile {
+    // Generated on demand (`./gradlew :app:generateBaselineProfile`) and committed,
+    // so regular builds don't need a device.
+    automaticGenerationDuringBuild = false
+    dexLayoutOptimization = true
+}
+
 dependencies {
+    baselineProfile(projects.benchmarks)
+
     implementation(projects.core.data)
     implementation(projects.core.designsystem)
     implementation(projects.core.ui)

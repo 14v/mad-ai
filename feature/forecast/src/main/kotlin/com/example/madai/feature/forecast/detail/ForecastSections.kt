@@ -59,6 +59,7 @@ internal fun CurrentConditions(
     current: CurrentWeather,
     today: DailyWeather?,
     fetchedAt: Instant,
+    now: Instant,
     unit: TemperatureUnit,
     modifier: Modifier = Modifier,
 ) {
@@ -97,7 +98,7 @@ internal fun CurrentConditions(
             style = MaterialTheme.typography.bodyLarge,
         )
         Text(
-            text = stringResource(R.string.feature_forecast_updated, formatRelativeTime(fetchedAt)),
+            text = stringResource(R.string.feature_forecast_updated, formatRelativeTime(fetchedAt, now)),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),

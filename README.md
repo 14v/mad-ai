@@ -17,6 +17,9 @@ Data comes from [Open-Meteo](https://open-meteo.com) — free, no API key.
 | Build         | AGP 9 (built-in Kotlin), version catalog, convention plugins, Gradle configuration cache |
 | Quality       | Spotless + ktlint + Compose rules, Android Lint                        |
 | Testing       | JUnit4 + kotlin.test, Turbine, Robolectric, Ktor MockEngine            |
+| Screenshots   | Roborazzi + ComposablePreviewScanner (every `@Preview` is a test)      |
+| Performance   | Baseline Profiles, Macrobenchmark, UiAutomator 2.4 DSL                 |
+| CI            | GitHub Actions, Dependabot                                             |
 
 ## Architecture
 
@@ -43,6 +46,7 @@ The app follows the [official architecture guidance](https://developer.android.c
 
 ```
 app                 Application, MainActivity, Navigation 3 graph, list-detail & dialog scene strategies
+benchmarks          Baseline profile generator and startup macrobenchmark (com.android.test)
 build-logic         Convention plugins shared by all modules (madai.*)
 core/
   model             Pure Kotlin domain models (no Android)
@@ -133,10 +137,51 @@ Each module's `build.gradle.kts` stays a few lines long — configuration lives 
 | `madai.android.application.compose` | Compose compiler + BOM for the app                          |
 | `madai.android.library`        | AGP library, resource prefix, test deps, Spotless                |
 | `madai.android.library.compose`| Library + Compose                                                |
-| `madai.android.feature`        | Library + Compose + Hilt + ViewModel + core UI/data deps         |
+| `madai.android.feature`        | Library + Compose + Hilt + ViewModel + core UI/data deps + screenshots |
 | `madai.android.room`           | Room + KSP, schema export to `schemas/`                          |
+| `madai.android.screenshot`     | Roborazzi; generates a screenshot test for every `@Preview`      |
+| `madai.android.test`           | `com.android.test` module (benchmarks)                           |
 | `madai.hilt`                   | Hilt via KSP (`hilt-core` for JVM modules)                       |
 | `madai.jvm.library`            | Pure Kotlin/JVM module                                           |
+
+## Testing
+
+| Layer                | How                                                                              |
+|----------------------|----------------------------------------------------------------------------------|
+| Models, mappers      | Plain JVM tests                                                                  |
+| Network              | Ktor `MockEngine` with recorded JSON fixtures                                    |
+| Room, DataStore      | Real in-memory Room database (Robolectric); real DataStore in a temp folder      |
+| Repositories, use cases, ViewModels | Hand-written fakes from `core:testing`, `MainDispatcherRule`, Turbine |
+| WorkManager          | `TestListenableWorkerBuilder`                                                    |
+| Composables          | Robolectric Compose UI tests against the stateless `XxxScreen` (no emulator)     |
+| Visuals              | Screenshot tests generated from every `@Preview` (light/dark, phone/foldable/tablet) |
+| Navigation           | `BreezeNavigator` and scene strategies are plain classes, unit-tested directly   |
+| Performance          | Macrobenchmark on a device (`:benchmarks`)                                       |
+
+- **Deterministic time.** `Clock` is injected; UI state carries `now`, so text like "Updated 5 minutes ago"
+  is stable in tests and screenshots.
+- **Screenshots** live in each module's `src/test/screenshots` and are committed. CI fails on any pixel
+  difference and uploads the diff images. After an intended UI change, run `recordRoborazziDebug` and commit
+  the new images. Robolectric renders with its own bundled fonts, so record on Linux, as CI does.
+
+## Performance
+
+- **Baseline profile.** `BaselineProfileGenerator` runs the main journey (start, add a city, open its forecast,
+  settings) and records the code it uses. The profile is shipped with the app and AOT-compiled at install
+  time, so first launch and first navigations don't run interpreted code. It also feeds DEX layout optimization.
+- **Generation is on demand** (`automaticGenerationDuringBuild = false`), on a Gradle managed emulator, so it is
+  reproducible locally and in the manual "Baseline profile" workflow. Commit the result.
+- **`StartupBenchmark`** measures cold start with and without the profile. Run it on a physical device.
+- Journeys find elements by their accessibility text with the UiAutomator 2.4 `uiAutomator { onElement { } }`
+  DSL, so production code needs no test tags.
+
+## CI
+
+- **`build.yml`** (push and PR): formatting, unit, UI and screenshot tests, lint, release build, and benchmark
+  build. Superseded runs are cancelled; only the main branch writes the Gradle cache; reports and screenshot
+  diffs are uploaded on failure.
+- **`baseline-profile.yml`** (manual): generates the profile on an emulator and uploads it.
+- **Dependabot**: weekly PRs for Gradle dependencies (Compose and Kotlin/KSP grouped) and GitHub Actions.
 
 ## Guidelines & sources
 
@@ -173,6 +218,9 @@ The architecture and code style follow these official guides and reference proje
 - **Testing & style**
   - [Testing fundamentals](https://developer.android.com/training/testing/fundamentals)
   - [Test doubles](https://developer.android.com/training/testing/fundamentals/test-doubles) (fakes over mocks)
+  - [Screenshot testing](https://developer.android.com/training/testing/ui-tests/screenshot), [Roborazzi](https://github.com/takahirom/roborazzi)
+  - [Baseline Profiles](https://developer.android.com/topic/performance/baselineprofiles/overview),
+    [Macrobenchmark](https://developer.android.com/topic/performance/benchmarking/macrobenchmark-overview)
   - [Kotlin style guide](https://developer.android.com/kotlin/style-guide)
 
 ## Building
@@ -182,6 +230,10 @@ The Gradle daemon runs on JDK 21 (pinned in `gradle/gradle-daemon-jvm.properties
 ```bash
 ./gradlew assembleDebug        # build
 ./gradlew test                 # JVM + Robolectric unit tests
+./gradlew verifyRoborazziDebug # screenshot tests (compare with references)
+./gradlew recordRoborazziDebug # re-record reference screenshots
+./gradlew :app:generateBaselineProfile                 # baseline profile (managed emulator)
+./gradlew :benchmarks:connectedBenchmarkReleaseAndroidTest  # startup benchmark (connected device)
 ./gradlew spotlessApply        # format
 ./gradlew lint                 # Android Lint
 ./gradlew assembleRelease -PenableComposeCompilerReports=true   # Compose stability reports

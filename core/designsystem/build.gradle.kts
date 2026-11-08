@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.madai.android.library.compose)
+    alias(libs.plugins.madai.android.screenshot)
 }
 
 android {

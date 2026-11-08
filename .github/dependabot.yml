@@ -1,0 +1,17 @@
+# Weekly PRs for library and action updates; CI (including screenshot tests) validates each one.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # Libraries released together are updated together.
+      androidx-compose:
+        patterns: ["androidx.compose*"]
+      kotlin:
+        patterns: ["org.jetbrains.kotlin*", "com.google.devtools.ksp*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

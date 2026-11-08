@@ -30,9 +30,8 @@ internal fun formatShortDayOfWeek(date: LocalDate): String =
     date.toJavaLocalDate().dayOfWeek.getDisplayName(TextStyle.SHORT, LocalConfiguration.current.locales[0])
 
 /** "5 minutes ago", localized by the platform. */
-internal fun formatRelativeTime(instant: Instant, nowMillis: Long = System.currentTimeMillis()): String =
-    DateUtils.getRelativeTimeSpanString(
-        instant.toEpochMilliseconds(),
-        nowMillis,
-        DateUtils.MINUTE_IN_MILLIS,
-    ).toString()
+internal fun formatRelativeTime(instant: Instant, now: Instant): String = DateUtils.getRelativeTimeSpanString(
+    instant.toEpochMilliseconds(),
+    now.toEpochMilliseconds(),
+    DateUtils.MINUTE_IN_MILLIS,
+).toString()

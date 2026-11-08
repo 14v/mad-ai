@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Lets the benchmark run on emulators/devices where the app is a separate process. -->
+    <queries>
+        <package android:name="com.example.madai" />
+    </queries>
+</manifest>

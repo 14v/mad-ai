@@ -273,7 +273,7 @@ private fun SectionHeader(@StringRes title: Int) {
         text = stringResource(title),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
     )
 }
 
@@ -287,7 +287,8 @@ private fun <T> ChoiceSetting(
     onSelect: (T) -> Unit,
 ) {
     Column(
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+        // 16dp matches ListItem, so every row shares one left edge.
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)

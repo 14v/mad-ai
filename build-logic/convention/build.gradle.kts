@@ -22,6 +22,7 @@ dependencies {
     compileOnly(libs.compose.gradlePlugin)
     compileOnly(libs.kotlin.gradlePlugin)
     compileOnly(libs.ksp.gradlePlugin)
+    compileOnly(libs.roborazzi.gradlePlugin)
     compileOnly(libs.room.gradlePlugin)
     compileOnly(libs.spotless.gradlePlugin)
 }
@@ -55,9 +56,17 @@ gradlePlugin {
             id = libs.plugins.madai.android.feature.get().pluginId
             implementationClass = "AndroidFeatureConventionPlugin"
         }
+        register("androidTest") {
+            id = libs.plugins.madai.android.test.get().pluginId
+            implementationClass = "AndroidTestConventionPlugin"
+        }
         register("androidRoom") {
             id = libs.plugins.madai.android.room.get().pluginId
             implementationClass = "AndroidRoomConventionPlugin"
+        }
+        register("androidScreenshot") {
+            id = libs.plugins.madai.android.screenshot.get().pluginId
+            implementationClass = "AndroidScreenshotConventionPlugin"
         }
         register("hilt") {
             id = libs.plugins.madai.hilt.get().pluginId

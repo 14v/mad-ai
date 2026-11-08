@@ -36,6 +36,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 rootProject.name = "Breeze"
 include(":app")
+include(":benchmarks")
 include(":core:common")
 include(":core:data")
 include(":core:database")

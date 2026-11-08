@@ -4,6 +4,7 @@ import com.example.madai.core.model.City
 import com.example.madai.core.model.Forecast
 import com.example.madai.core.model.TemperatureUnit
 import com.example.madai.core.model.WindSpeedUnit
+import kotlin.time.Instant
 
 sealed interface ForecastUiState {
     data object Loading : ForecastUiState
@@ -21,5 +22,7 @@ sealed interface ForecastUiState {
         val isOffline: Boolean,
         /** Set after a failed refresh; cleared by [ForecastViewModel.onRefreshErrorShown]. */
         val showRefreshError: Boolean,
+        /** When this state was built, from the injected Clock: keeps "Updated 5 min ago" testable. */
+        val now: Instant,
     ) : ForecastUiState
 }

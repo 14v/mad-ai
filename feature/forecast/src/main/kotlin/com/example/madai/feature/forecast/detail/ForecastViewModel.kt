@@ -54,14 +54,16 @@ class ForecastViewModel @AssistedInject constructor(
         if (city == null) {
             ForecastUiState.CityNotFound
         } else {
+            val now = clock.now()
             ForecastUiState.Success(
                 city = city,
-                forecast = forecast?.dropPast(city.localDateTime(clock.now())),
+                forecast = forecast?.dropPast(city.localDateTime(now)),
                 temperatureUnit = userData.temperatureUnit,
                 windSpeedUnit = userData.windSpeedUnit,
                 isRefreshing = refreshing,
                 isOffline = !isOnline,
                 showRefreshError = refreshError,
+                now = now,
             )
         }
     }.stateIn(

@@ -45,7 +45,9 @@ timber = "5.0.1"
 junit4 = "4.13.2"
 turbine = "1.2.1"
 robolectric = "4.17"
-roborazzi = "1.77.0"
+roborazzi = "1.78.0"
+# Must match the version Roborazzi is built against (0.10 changed ComposablePreview.invoke).
+composablePreviewScanner = "0.9.1"
 
 [libraries]
 # AndroidX
@@ -124,6 +126,8 @@ turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
+roborazzi-previewScannerSupport = { module = "io.github.takahirom.roborazzi:roborazzi-compose-preview-scanner-support", version.ref = "roborazzi" }
+composablePreviewScanner-android = { module = "io.github.sergio-sastre.ComposablePreviewScanner:android", version.ref = "composablePreviewScanner" }
 
 # Lint rules
 composeRules-ktlint = { module = "io.nlopez.compose.rules:ktlint", version.ref = "composeRules" }
@@ -133,6 +137,7 @@ android-gradleApiPlugin = { module = "com.android.tools.build:gradle", version.r
 compose-gradlePlugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 ksp-gradlePlugin = { module = "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
+roborazzi-gradlePlugin = { module = "io.github.takahirom.roborazzi:roborazzi-gradle-plugin", version.ref = "roborazzi" }
 room-gradlePlugin = { module = "androidx.room:room-gradle-plugin", version.ref = "androidxRoom" }
 spotless-gradlePlugin = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
 
@@ -158,4 +163,6 @@ madai-android-library-compose = { id = "madai.android.library.compose" }
 madai-android-feature = { id = "madai.android.feature" }
 madai-android-room = { id = "madai.android.room" }
 madai-hilt = { id = "madai.hilt" }
+madai-android-screenshot = { id = "madai.android.screenshot" }
+madai-android-test = { id = "madai.android.test" }
 madai-jvm-library = { id = "madai.jvm.library" }

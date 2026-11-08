@@ -1,0 +1,54 @@
+name: Build
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+# A new push to the same branch/PR cancels the previous run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Caches dependencies and the build cache; only main/master writes the cache.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
+
+      - name: Check formatting
+        run: ./gradlew spotlessCheck
+
+      # JVM + Robolectric UI tests; every @Preview is compared with its committed reference screenshot.
+      - name: Unit and screenshot tests
+        run: ./gradlew test verifyRoborazziDebug
+
+      - name: Lint
+        run: ./gradlew lint
+
+      - name: Build release and benchmarks
+        run: ./gradlew assembleRelease :benchmarks:assemble
+
+      - name: Upload reports and screenshot diffs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: |
+            **/build/reports
+            **/build/test-results
+            **/build/outputs/roborazzi
