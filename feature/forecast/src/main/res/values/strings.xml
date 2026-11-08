@@ -2,6 +2,7 @@
     <string name="feature_forecast_cities_title">Breeze</string>
     <string name="feature_forecast_add_city">Add city</string>
     <string name="feature_forecast_manage_cities">Manage cities</string>
+    <string name="feature_forecast_settings">Settings</string>
     <string name="feature_forecast_no_cities_title">No cities yet</string>
     <string name="feature_forecast_no_cities_body">Add a city to see its forecast here.</string>
     <string name="feature_forecast_high_low">H:%1$s  L:%2$s</string>

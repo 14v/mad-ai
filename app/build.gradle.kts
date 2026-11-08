@@ -39,6 +39,7 @@ dependencies {
     implementation(projects.core.ui)
     implementation(projects.feature.forecast)
     implementation(projects.feature.search)
+    implementation(projects.feature.settings)
     implementation(projects.sync.work)
 
     implementation(libs.androidx.activity.compose)

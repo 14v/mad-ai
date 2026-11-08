@@ -7,12 +7,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.metadata
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import com.example.madai.R
 import com.example.madai.core.designsystem.component.BreezeMessage
@@ -23,9 +25,12 @@ import com.example.madai.feature.forecast.citylist.CityListRoute
 import com.example.madai.feature.forecast.detail.ForecastRoute
 import com.example.madai.feature.search.SearchNavKey
 import com.example.madai.feature.search.SearchRoute
+import com.example.madai.feature.settings.SettingsNavKey
+import com.example.madai.feature.settings.SettingsRoute
 import com.example.madai.navigation.BreezeNavigator
 import com.example.madai.navigation.DetailPaneKey
 import com.example.madai.navigation.ListPaneKey
+import com.example.madai.navigation.WideDialogSceneStrategy
 import com.example.madai.navigation.rememberListDetailSceneStrategy
 
 /**
@@ -42,6 +47,8 @@ fun BreezeApp(initialCityId: Long?, modifier: Modifier = Modifier) {
     )
     val navigator = remember(backStack) { BreezeNavigator(backStack) }
     val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>(detailPlaceholder = { DetailPlaceholder() })
+    val isWide = listDetailStrategy.isWide
+    val dialogStrategy = remember(isWide) { WideDialogSceneStrategy<NavKey>(isWide) }
 
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         NavDisplay(
@@ -52,19 +59,21 @@ fun BreezeApp(initialCityId: Long?, modifier: Modifier = Modifier) {
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
-            sceneStrategies = listOf(listDetailStrategy),
+            // Dialogs first: they overlay whatever scene the remaining entries form (e.g. list-detail).
+            sceneStrategies = listOf(dialogStrategy, listDetailStrategy),
             entryProvider = entryProvider {
                 entry<CityListNavKey>(metadata = metadata { put(ListPaneKey, true) }) {
                     CityListRoute(
                         onCityClick = navigator::openCity,
                         onManageCitiesClick = navigator::openSearch,
+                        onSettingsClick = navigator::openSettings,
                     )
                 }
                 entry<ForecastNavKey>(metadata = metadata { put(DetailPaneKey, true) }) { key ->
                     ForecastRoute(
                         cityId = key.cityId,
                         // On wide windows the forecast always sits next to the list.
-                        showBackButton = !listDetailStrategy.isWide,
+                        showBackButton = !isWide,
                         onBackClick = navigator::goBack,
                         onCityMissing = { navigator.closeCity(key.cityId) },
                     )
@@ -74,6 +83,10 @@ fun BreezeApp(initialCityId: Long?, modifier: Modifier = Modifier) {
                         onOpenCity = navigator::openCity,
                         onBackClick = navigator::goBack,
                     )
+                }
+                // Dialog on tablets/foldables (see WideDialogSceneStrategy), full screen on phones.
+                entry<SettingsNavKey>(metadata = DialogSceneStrategy.dialog(DialogProperties())) {
+                    SettingsRoute(showAsDialog = isWide, onDismiss = navigator::goBack)
                 }
             },
         )

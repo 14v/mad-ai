@@ -42,7 +42,7 @@ The app follows the [official architecture guidance](https://developer.android.c
 ## Modules
 
 ```
-app                 Application, MainActivity, Navigation 3 graph, list-detail scene strategy
+app                 Application, MainActivity, Navigation 3 graph, list-detail & dialog scene strategies
 build-logic         Convention plugins shared by all modules (madai.*)
 core/
   model             Pure Kotlin domain models (no Android)
@@ -59,6 +59,7 @@ core/
 feature/
   forecast          City list (with current conditions) and the full forecast screen
   search            City search & saved-city management
+  settings          Units, theme, dynamic color, about
 sync/
   work              WorkManager sync: SyncWorker (@HiltWorker), periodic + on-demand scheduling
 ```
@@ -89,6 +90,8 @@ Dependency rules:
   Loading/error/success are modelled as sealed interfaces.
 - **Events as state.** Navigation requests are fields in the UI state (`openCityId`) that the UI
   consumes and acknowledges, instead of `Channel`/`SharedFlow` events that can be lost.
+- **Settings apply instantly.** There is no Save button: each choice is written to DataStore, and the
+  activity's theme observes the same flow, so the whole app (including the open Settings screen) restyles at once.
 - **Text input** uses the state-based `TextField(TextFieldState)`; the ViewModel observes the text
   via `snapshotFlow` and debounces it.
 - **Stability.** `compose_compiler_config.conf` marks `kotlin.collections.*` and `core:model` types as
@@ -102,7 +105,7 @@ Dependency rules:
 [Navigation 3](https://developer.android.com/guide/navigation/navigation-3): the back stack is a
 plain snapshot list of `@Serializable` `NavKey`s that the app owns.
 
-- **Keys live in features** (`CityListNavKey`, `ForecastNavKey(cityId)`, `SearchNavKey`); the graph
+- **Keys live in features** (`CityListNavKey`, `ForecastNavKey(cityId)`, `SearchNavKey`, `SettingsNavKey`); the graph
   (`BreezeApp`) and all back stack changes (`BreezeNavigator`) live in `app`. Features expose
   callbacks such as `onOpenCity` and never navigate themselves.
 - **Process death**: `rememberNavBackStack` persists the keys; per-entry decorators keep
@@ -114,6 +117,9 @@ plain snapshot list of `@Serializable` `NavKey`s that the app owns.
   from 600dp wide. Entries opt in with typed metadata (`ListPaneKey`, `DetailPaneKey`). On compact
   windows it returns `null` and `NavDisplay` falls back to single-pane navigation. The back stack is the
   same in both layouts (`[CityList, Forecast(id)]`), so rotating or unfolding the device keeps your place.
+- **Adaptive dialogs**: Settings carries `DialogSceneStrategy.dialog()` metadata, but `WideDialogSceneStrategy`
+  only honours it on wide windows, where Settings floats over the list-detail layout. On phones the same entry
+  is a full-screen destination. The entry itself is unchanged; only its presentation differs.
 - **Start destination**: the last viewed city's forecast on top of the city list. The splash screen
   stays up until settings are loaded, so the initial back stack is correct from the first frame.
 
@@ -131,6 +137,43 @@ Each module's `build.gradle.kts` stays a few lines long — configuration lives 
 | `madai.android.room`           | Room + KSP, schema export to `schemas/`                          |
 | `madai.hilt`                   | Hilt via KSP (`hilt-core` for JVM modules)                       |
 | `madai.jvm.library`            | Pure Kotlin/JVM module                                           |
+
+## Guidelines & sources
+
+The architecture and code style follow these official guides and reference projects:
+
+- **Architecture**
+  - [Guide to app architecture](https://developer.android.com/topic/architecture)
+  - [Architecture recommendations](https://developer.android.com/topic/architecture/recommendations)
+  - Layers: [UI](https://developer.android.com/topic/architecture/ui-layer),
+    [UI events](https://developer.android.com/topic/architecture/ui-layer/events) (events as state),
+    [state holders](https://developer.android.com/topic/architecture/ui-layer/stateholders),
+    [domain](https://developer.android.com/topic/architecture/domain-layer),
+    [data](https://developer.android.com/topic/architecture/data-layer),
+    [offline-first](https://developer.android.com/topic/architecture/data-layer/offline-first)
+- **Modularization**
+  - [Guide to Android app modularization](https://developer.android.com/topic/modularization)
+  - [Common modularization patterns](https://developer.android.com/topic/modularization/patterns)
+  - [Now in Android](https://github.com/android/nowinandroid), Google's reference app: the module
+    layout, convention plugins and test doubles here are modelled on it
+- **Compose**
+  - [Architecting your Compose UI](https://developer.android.com/develop/ui/compose/architecture)
+  - [State hoisting](https://developer.android.com/develop/ui/compose/state-hoisting)
+  - [Stability](https://developer.android.com/develop/ui/compose/performance/stability)
+  - [Compose API guidelines](https://github.com/androidx/androidx/blob/androidx-main/compose/docs/compose-api-guidelines.md)
+  - [Compose rules](https://mrmans0n.github.io/compose-rules/), enforced by ktlint
+- **Navigation & adaptive UI**
+  - [Navigation 3](https://developer.android.com/guide/navigation/navigation-3)
+  - [Adaptive layouts](https://developer.android.com/develop/ui/compose/layouts/adaptive)
+  - [Window size classes](https://developer.android.com/develop/ui/compose/layouts/adaptive/use-window-size-classes)
+- **Libraries & build**
+  - [Hilt](https://developer.android.com/training/dependency-injection/hilt-android)
+  - [WorkManager](https://developer.android.com/develop/background-work/background-tasks/persistent)
+  - [Version catalogs](https://developer.android.com/build/migrate-to-catalogs)
+- **Testing & style**
+  - [Testing fundamentals](https://developer.android.com/training/testing/fundamentals)
+  - [Test doubles](https://developer.android.com/training/testing/fundamentals/test-doubles) (fakes over mocks)
+  - [Kotlin style guide](https://developer.android.com/kotlin/style-guide)
 
 ## Building
 

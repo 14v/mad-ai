@@ -3,6 +3,7 @@ package com.example.madai.navigation
 import androidx.navigation3.runtime.NavKey
 import com.example.madai.feature.forecast.ForecastNavKey
 import com.example.madai.feature.search.SearchNavKey
+import com.example.madai.feature.settings.SettingsNavKey
 
 /**
  * All back stack mutations in one place. With Navigation 3 the back stack is plain state
@@ -18,6 +19,10 @@ class BreezeNavigator(private val backStack: MutableList<NavKey>) {
 
     fun openSearch() {
         if (backStack.lastOrNull() != SearchNavKey) backStack.add(SearchNavKey)
+    }
+
+    fun openSettings() {
+        if (backStack.lastOrNull() != SettingsNavKey) backStack.add(SettingsNavKey)
     }
 
     /** Pops one entry; the root entry is never removed (the system then finishes the activity). */

@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import com.example.madai.feature.forecast.CityListNavKey
 import com.example.madai.feature.forecast.ForecastNavKey
 import com.example.madai.feature.search.SearchNavKey
+import com.example.madai.feature.settings.SettingsNavKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -26,6 +27,17 @@ class BreezeNavigatorTest {
         navigator.openSearch()
 
         assertEquals(listOf(CityListNavKey, SearchNavKey), backStack)
+    }
+
+    @Test
+    fun `settings is not pushed twice and back closes it`() {
+        navigator.openCity(1)
+        navigator.openSettings()
+        navigator.openSettings()
+        assertEquals(listOf(CityListNavKey, ForecastNavKey(1), SettingsNavKey), backStack)
+
+        navigator.goBack()
+        assertEquals(listOf(CityListNavKey, ForecastNavKey(1)), backStack)
     }
 
     @Test

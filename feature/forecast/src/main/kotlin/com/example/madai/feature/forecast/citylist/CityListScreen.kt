@@ -50,6 +50,7 @@ import com.example.madai.feature.forecast.R
 fun CityListRoute(
     onCityClick: (cityId: Long) -> Unit,
     onManageCitiesClick: () -> Unit,
+    onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CityListViewModel = hiltViewModel(),
 ) {
@@ -58,6 +59,7 @@ fun CityListRoute(
         uiState = uiState,
         onCityClick = onCityClick,
         onManageCitiesClick = onManageCitiesClick,
+        onSettingsClick = onSettingsClick,
         onRefresh = viewModel::refresh,
         modifier = modifier,
     )
@@ -69,6 +71,7 @@ internal fun CityListScreen(
     uiState: CityListUiState,
     onCityClick: (cityId: Long) -> Unit,
     onManageCitiesClick: () -> Unit,
+    onSettingsClick: () -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -82,6 +85,12 @@ internal fun CityListScreen(
                         Icon(
                             painterResource(BreezeIcons.Search),
                             stringResource(R.string.feature_forecast_manage_cities),
+                        )
+                    }
+                    IconButton(onClick = onSettingsClick) {
+                        Icon(
+                            painterResource(BreezeIcons.Settings),
+                            stringResource(R.string.feature_forecast_settings),
                         )
                     }
                 },
@@ -231,6 +240,7 @@ private fun CityListScreenPreview() {
             ),
             onCityClick = {},
             onManageCitiesClick = {},
+            onSettingsClick = {},
             onRefresh = {},
         )
     }
