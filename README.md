@@ -21,6 +21,51 @@ Data comes from [Open-Meteo](https://open-meteo.com) — free, no API key.
 | Performance   | Baseline Profiles, Macrobenchmark, UiAutomator 2.4 DSL                 |
 | CI            | GitHub Actions, Dependabot                                             |
 
+## Why these choices
+
+Most alternatives are fine; these are the trade-offs that tipped each decision.
+
+**UI & navigation**
+
+| Chosen | Instead of | Why |
+|--------|------------|-----|
+| Jetpack Compose | Views + XML | Android's recommended UI toolkit. State-driven UI fits unidirectional data flow; previews double as screenshot tests. |
+| Navigation 3 | Navigation Compose 2 | The back stack is a plain list the app owns, so navigation is ordinary state you can unit-test. Scenes give adaptive list-detail and dialogs without a separate nav graph. |
+| Custom `ListDetailSceneStrategy` | `material3-adaptive-navigation3` | About 100 lines that we control, instead of an alpha dependency. |
+| Material Symbols vector drawables | `material-icons-extended` | The extended icon library is huge and no longer recommended. Only the 31 icons used are shipped. |
+
+**Data & DI**
+
+| Chosen | Instead of | Why |
+|--------|------------|-----|
+| Ktor client | Retrofit | Kotlin-first and coroutine-native; uses kotlinx.serialization directly. `MockEngine` tests the real client in memory, with no `MockWebServer` and no sockets. It still runs on OkHttp underneath. |
+| kotlinx.serialization | Gson, Moshi | Compile-time and reflection-free, so no R8 keep rules. Respects Kotlin nullability and default values. One library for network DTOs, DataStore and Navigation keys. |
+| Room | SQLDelight, raw SQLite | Official, Flow queries, compile-time SQL checks, exported schemas for migrations. |
+| DataStore (JSON) | SharedPreferences; Proto DataStore | SharedPreferences can block the main thread and has no transactions. JSON via kotlinx.serialization gives the same typed model as Proto without a protobuf toolchain. |
+| Hilt | Koin, manual DI | The dependency graph is validated at compile time. First-party integration with ViewModels (including assisted injection) and WorkManager. |
+| KSP | kapt | Faster builds; kapt is in maintenance mode. |
+| WorkManager | AlarmManager, foreground service | Survives reboots and process death, respects network constraints and battery, retries with backoff. |
+| `kotlin.time` / kotlinx-datetime | `java.time` | Keeps `core:model` free of JVM-only types and works with kotlinx.serialization. |
+
+**Testing**
+
+| Chosen | Instead of | Why |
+|--------|------------|-----|
+| Screenshot + Robolectric UI tests | Espresso on an emulator | Espresso targets Views; Compose has its own test API, and that API runs on the JVM with Robolectric. Tests run in seconds on any machine and CI runner, with no emulator boot and no flaky device state. Screenshots catch visual regressions that assertions never check. Device tests are kept only where a real device matters: benchmarks. |
+| Roborazzi | Paparazzi | Roborazzi runs in the same Robolectric environment as the UI tests, so a test can interact (click, scroll) before capturing. ComposablePreviewScanner turns existing `@Preview`s into tests with no extra code. |
+| Hand-written fakes | Mockito, MockK | Fakes implement the real interfaces, so tests check behaviour (state in, state out) rather than call sequences. They survive refactors and are shared by every module through `core:testing`. |
+| JUnit4 | JUnit5 | Robolectric, Compose UI tests and AndroidX Test all run on JUnit4. |
+| Turbine | Collecting flows into lists | Readable step-by-step assertions on emissions, and it fails on unconsumed events. |
+
+**Build & quality**
+
+| Chosen | Instead of | Why |
+|--------|------------|-----|
+| Convention plugins (`build-logic`) | `buildSrc`, `allprojects {}` | Changing `buildSrc` invalidates the whole build. Cross-project configuration breaks project isolation and the configuration cache. Each module opts into exactly the plugins it needs. |
+| Version catalog | Hard-coded versions, `ext` | One typed source of versions; Dependabot can update it. |
+| Spotless + ktlint + Compose rules | Manual review of style | Formatting is automatic, and Compose API conventions (modifier order, state hoisting, naming) are enforced on CI. |
+| Baseline Profiles | Nothing | Startup and first navigations are AOT-compiled at install time. Without a profile they run interpreted or JIT-compiled. |
+
 ## Architecture
 
 The app follows the [official architecture guidance](https://developer.android.com/topic/architecture):
