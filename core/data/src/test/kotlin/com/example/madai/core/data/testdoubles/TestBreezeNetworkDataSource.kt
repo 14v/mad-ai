@@ -7,6 +7,7 @@ import java.io.IOException
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 
+/** Test only. [BreezeNetworkDataSource] with canned responses. */
 class TestBreezeNetworkDataSource : BreezeNetworkDataSource {
     var cities: List<NetworkCity> = emptyList()
     var forecast: NetworkForecast = testNetworkForecast()

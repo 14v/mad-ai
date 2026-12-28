@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
+/** Test only. In-memory [ForecastRepository] that records refreshes. */
 class TestForecastRepository : ForecastRepository {
     private val forecasts = MutableStateFlow<Map<Long, Forecast>>(emptyMap())
 

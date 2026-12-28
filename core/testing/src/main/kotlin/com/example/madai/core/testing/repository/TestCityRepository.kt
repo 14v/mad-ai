@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
+/** Test only. In-memory [CityRepository] with configurable search results. */
 class TestCityRepository : CityRepository {
     private val cities = MutableStateFlow<List<City>>(emptyList())
 
@@ -46,4 +47,5 @@ class TestCityRepository : CityRepository {
     }
 }
 
+/** Test only. Remembers the position so [TestCityRepository] can restore it. */
 private class TestRemovedCity(override val city: City, val index: Int) : RemovedCity

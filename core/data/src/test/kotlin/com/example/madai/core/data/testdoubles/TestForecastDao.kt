@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
-/** In-memory [ForecastDao]; inherits the real `replaceForecast` transaction logic. */
+/** Test only. In-memory [ForecastDao]; inherits the real `replaceForecast` transaction logic. */
 class TestForecastDao : ForecastDao {
     private val current = MutableStateFlow<Map<Long, CurrentWeatherEntity>>(emptyMap())
     private val hourly = MutableStateFlow<List<HourlyForecastEntity>>(emptyList())

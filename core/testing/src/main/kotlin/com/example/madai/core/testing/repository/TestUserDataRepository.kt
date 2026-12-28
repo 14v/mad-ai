@@ -16,6 +16,7 @@ val defaultUserData = UserData(
     selectedCityId = null,
 )
 
+/** Test only. In-memory [UserDataRepository]. */
 class TestUserDataRepository(initial: UserData = defaultUserData) : UserDataRepository {
     override val userData = MutableStateFlow(initial)
 

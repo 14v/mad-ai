@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
-/** In-memory [CityDao] — avoids Robolectric in repository tests. */
+/** Test only. In-memory [CityDao] — avoids Robolectric in repository tests. */
 class TestCityDao : CityDao {
     private val entities = MutableStateFlow<Map<Long, CityEntity>>(emptyMap())
 
