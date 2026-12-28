@@ -46,6 +46,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -65,10 +66,10 @@ import com.example.madai.core.designsystem.icon.BreezeIcons
 import com.example.madai.core.designsystem.theme.BreezeTheme
 import com.example.madai.core.model.City
 import com.example.madai.core.model.TemperatureUnit
-import com.example.madai.core.ui.AnimatedWeatherIcon
 import com.example.madai.core.ui.OfflineBanner
 import com.example.madai.core.ui.countryFlagEmoji
 import com.example.madai.core.ui.format
+import com.example.madai.core.ui.iconRes
 import com.example.madai.core.ui.labelRes
 import com.example.madai.feature.forecast.R
 import kotlin.math.roundToInt
@@ -379,11 +380,11 @@ private fun CityWeatherCard(
                 }
             }
             summary.current?.let { current ->
-                AnimatedWeatherIcon(
-                    condition = current.condition,
-                    isDay = current.isDay,
-                    windSpeed = current.windSpeed,
+                Icon(
+                    painter = painterResource(current.condition.iconRes(current.isDay)),
+                    contentDescription = null,
                     modifier = Modifier.size(40.dp),
+                    tint = Color.Unspecified,
                 )
                 Text(text = current.temperature.format(unit), style = MaterialTheme.typography.displaySmall)
             } ?: Spacer(Modifier.size(40.dp))

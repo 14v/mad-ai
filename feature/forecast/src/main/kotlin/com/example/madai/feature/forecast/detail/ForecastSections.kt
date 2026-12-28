@@ -47,7 +47,6 @@ import com.example.madai.core.model.DailyWeather
 import com.example.madai.core.model.HourlyWeather
 import com.example.madai.core.model.TemperatureUnit
 import com.example.madai.core.model.WindSpeedUnit
-import com.example.madai.core.ui.AnimatedWeatherIcon
 import com.example.madai.core.ui.format
 import com.example.madai.core.ui.iconRes
 import com.example.madai.core.ui.labelRes
@@ -77,11 +76,11 @@ internal fun CurrentConditions(
             modifier = Modifier.semantics { heading() },
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AnimatedWeatherIcon(
-                condition = current.condition,
-                isDay = current.isDay,
-                windSpeed = current.windSpeed,
+            Icon(
+                painter = painterResource(current.condition.iconRes(current.isDay)),
+                contentDescription = null,
                 modifier = Modifier.size(72.dp),
+                tint = Color.Unspecified,
             )
             Text(text = current.temperature.format(unit), style = MaterialTheme.typography.displayLarge)
         }

@@ -5,8 +5,8 @@ import com.example.madai.core.model.WindSpeed
 import kotlin.math.PI
 import kotlin.math.sin
 
-internal const val SUN_CYCLE_MILLIS = 1_000
-internal const val SUN_SHINE_MILLIS = 200
+internal const val SUN_CYCLE_MILLIS = 2_000
+internal const val SUN_SHINE_MILLIS = 800
 
 private const val LIGHTNING_CYCLE_MILLIS = 4_000L
 private const val LIGHTNING_START_MILLIS = 2_500L

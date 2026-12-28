@@ -1,16 +1,14 @@
 package com.example.madai.core.ui
 
-import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,9 +33,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.madai.core.model.WeatherCondition
 import com.example.madai.core.model.WindSpeed
@@ -51,6 +48,7 @@ private val SunColor = Color(0xFFFFCA28)
 
 /** Pale on purpose: a saturated yellow halo turns green over a blue sky. */
 private val SunHaloColor = Color(0xFFFFF3D6)
+private const val SUN_RAYS = 12
 private val BoltColor = Color(0xFFFFF176)
 
 /**
@@ -106,39 +104,7 @@ fun WeatherScene(
     }
 }
 
-/** Weather icon in its own colors: the sun shines, everything else sways, faster in stronger wind. */
-@Composable
-fun AnimatedWeatherIcon(
-    condition: WeatherCondition,
-    isDay: Boolean,
-    windSpeed: WindSpeed,
-    modifier: Modifier = Modifier,
-) {
-    val motion = if (condition.hasClearSky && isDay) {
-        val shine = rememberSunShine()
-        Modifier.graphicsLayer {
-            scaleX = 1f + 0.08f * shine.value
-            scaleY = scaleX
-        }
-    } else {
-        val halfPeriodMillis = (3_000 / (1 + windSpeed.kmh / 20)).toInt().coerceAtLeast(700)
-        val sway = rememberInfiniteTransition(label = "sway").animateFloat(
-            initialValue = -1f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(halfPeriodMillis), RepeatMode.Reverse),
-            label = "sway",
-        )
-        Modifier.graphicsLayer { translationX = sway.value * 2.dp.toPx() }
-    }
-    Icon(
-        painter = painterResource(condition.iconRes(isDay)),
-        contentDescription = null,
-        modifier = modifier.then(motion),
-        tint = Color.Unspecified,
-    )
-}
-
-/** 0 at rest; once per second it peaks at 1 in a short burst. */
+/** 0 at rest; every [SUN_CYCLE_MILLIS] it swells to 1 and back within [SUN_SHINE_MILLIS]. */
 @Composable
 private fun rememberSunShine(): State<Float> = rememberInfiniteTransition(label = "sun").animateFloat(
     initialValue = 0f,
@@ -146,8 +112,8 @@ private fun rememberSunShine(): State<Float> = rememberInfiniteTransition(label 
     animationSpec = infiniteRepeatable(
         keyframes {
             durationMillis = SUN_CYCLE_MILLIS
-            0f at SUN_CYCLE_MILLIS - SUN_SHINE_MILLIS
-            1f at SUN_CYCLE_MILLIS - SUN_SHINE_MILLIS / 2
+            0f at SUN_CYCLE_MILLIS - SUN_SHINE_MILLIS using FastOutSlowInEasing
+            1f at SUN_CYCLE_MILLIS - SUN_SHINE_MILLIS / 2 using FastOutSlowInEasing
         },
     ),
     label = "shine",
@@ -205,7 +171,7 @@ private fun cloudColor(condition: WeatherCondition, darkTheme: Boolean): Color =
 
 private fun DrawScope.drawSun(shine: Float, darkTheme: Boolean) {
     val center = Offset(size.width - 56.dp.toPx(), 72.dp.toPx())
-    val radius = 180.dp.toPx() * (1f + 0.12f * shine)
+    val radius = 180.dp.toPx() * (1f + 0.15f * shine)
     val alpha = (if (darkTheme) 0.4f else 0.75f) + 0.25f * shine
     drawCircle(
         brush = Brush.radialGradient(
@@ -217,7 +183,22 @@ private fun DrawScope.drawSun(shine: Float, darkTheme: Boolean) {
         radius = radius,
         center = center,
     )
-    drawCircle(SunColor, radius = 30.dp.toPx() * (1f + 0.06f * shine), center = center)
+    val discRadius = 28.dp.toPx() * (1f + 0.04f * shine)
+    drawCircle(SunColor, radius = discRadius, center = center)
+    // Short rays at rest; they grow with every shine.
+    val rayStart = discRadius + 7.dp.toPx()
+    val rayEnd = rayStart + (8f + 8f * shine).dp.toPx()
+    repeat(SUN_RAYS) { index ->
+        rotate(degrees = index * 360f / SUN_RAYS, pivot = center) {
+            drawLine(
+                color = SunColor,
+                start = center + Offset(rayStart, 0f),
+                end = center + Offset(rayEnd, 0f),
+                strokeWidth = 4.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+        }
+    }
 }
 
 private fun DrawScope.drawStars(stars: List<Particle>, timeMillis: Long, darkTheme: Boolean) {
