@@ -1,15 +1,19 @@
 # Breeze
 
-I let AI write the most MAD project of its choice. Obviously, it made yet another weather app :) I kept an eye on the agent and made it justify the choice. The robot worked hard on burning tokens and made this for all humanity to see how to code.
+I let AI write the most [MAD](readme/mad.md) project of its choice. Obviously, it made yet another weather app :) I kept an eye on the agent and made it justify the choice. The robot worked hard on burning tokens and made this for all humanity to see how to code.
 
 
 Data comes from [Open-Meteo](https://open-meteo.com) — free, no API key.
 
-<img src="readme/screenshot-main.png" alt="Forecast for a city" width="160">
-<img src="readme/screenshot-cities.png" alt="City list" width="160">
-<img src="readme/screenshot-remove.png" alt="Swiped city with the Remove button" width="160">
-<img src="readme/screenshot-cities_search.png" alt="City search" width="160">
-<img src="readme/screenshot-cities_after_start.png" alt="Empty city list after app first start" width="160">
+<table>
+  <tr>
+    <td><img src="readme/screenshot-main.png" alt="Forecast for a city" width="140"></td>
+    <td><img src="readme/screenshot-cities.png" alt="City list" width="140"></td>
+    <td><img src="readme/screenshot-remove.png" alt="Swiped city with the Remove button" width="140"></td>
+    <td><img src="readme/screenshot-cities_search.png" alt="City search" width="140"></td>
+    <td><img src="readme/screenshot-cities_after_start.png" alt="Empty city list after app first start" width="140"></td>
+  </tr>
+</table>
 
 More screenshots in [feature/forecast/src/test/screenshots](feature/forecast/src/test/screenshots).
 
