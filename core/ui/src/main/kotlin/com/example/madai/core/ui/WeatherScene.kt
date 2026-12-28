@@ -22,8 +22,10 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
@@ -43,6 +45,7 @@ import kotlin.coroutines.coroutineContext
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.coroutines.flow.collectLatest
 
 private val SunColor = Color(0xFFFFCA28)
 
@@ -80,7 +83,8 @@ fun WeatherScene(
         )
     }
 
-    Box(modifier.fillMaxSize()) {
+    // Clouds and the sun's halo reach past the edges; keep them out of neighboring panes and screens.
+    Box(modifier.fillMaxSize().clipToBounds()) {
         if (condition.hasClearSky && isDay) {
             val shine = rememberSunShine()
             Canvas(Modifier.fillMaxSize()) { drawSun(shine.value, darkTheme) }
@@ -162,15 +166,19 @@ private fun rememberSceneClock(cloudVelocity: Float): SceneClock {
     val clock = remember { SceneClock() }
     val currentVelocity by rememberUpdatedState(cloudVelocity)
     LaunchedEffect(clock) {
-        if (coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect
-        var last = withInfiniteAnimationFrameMillis { it }
-        while (true) {
-            withInfiniteAnimationFrameMillis { now ->
-                // Capped so nothing leaps after the app returns from the background.
-                val elapsed = (now - last).coerceAtMost(100)
-                last = now
-                clock.timeMillis += elapsed
-                clock.cloudDrift += currentVelocity * elapsed / 1_000f
+        val motionScale = coroutineContext[MotionDurationScale]
+        // Observed, because the user can turn animations on or off while the screen is open.
+        snapshotFlow { motionScale?.scaleFactor != 0f }.collectLatest { animationsEnabled ->
+            if (!animationsEnabled) return@collectLatest
+            var last = withInfiniteAnimationFrameMillis { it }
+            while (true) {
+                withInfiniteAnimationFrameMillis { now ->
+                    // Capped so nothing leaps after the app returns from the background.
+                    val elapsed = (now - last).coerceAtMost(100)
+                    last = now
+                    clock.timeMillis += elapsed
+                    clock.cloudDrift += currentVelocity * elapsed / 1_000f
+                }
             }
         }
     }

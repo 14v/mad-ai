@@ -1,5 +1,9 @@
 package com.example.madai.ui
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -61,6 +65,9 @@ fun BreezeApp(initialCityId: Long?, modifier: Modifier = Modifier) {
             ),
             // Dialogs first: they overlay whatever scene the remaining entries form (e.g. list-detail).
             sceneStrategies = listOf(dialogStrategy, listDetailStrategy),
+            transitionSpec = { slideForward() },
+            popTransitionSpec = { slideBack() },
+            predictivePopTransitionSpec = { slideBack() },
             entryProvider = entryProvider {
                 entry<CityListNavKey>(metadata = metadata { put(ListPaneKey, true) }) {
                     CityListRoute(
@@ -92,6 +99,20 @@ fun BreezeApp(initialCityId: Long?, modifier: Modifier = Modifier) {
         )
     }
 }
+
+// Screens slide over each other. The default crossfade shows both at once, which looks broken with
+// the animated weather background.
+private fun slideForward() = ContentTransform(
+    targetContentEnter = slideInHorizontally(tween(NAV_TRANSITION_MILLIS)) { width -> width },
+    initialContentExit = slideOutHorizontally(tween(NAV_TRANSITION_MILLIS)) { width -> -width / 4 },
+)
+
+private fun slideBack() = ContentTransform(
+    targetContentEnter = slideInHorizontally(tween(NAV_TRANSITION_MILLIS)) { width -> -width / 4 },
+    initialContentExit = slideOutHorizontally(tween(NAV_TRANSITION_MILLIS)) { width -> width },
+)
+
+private const val NAV_TRANSITION_MILLIS = 350
 
 @Composable
 private fun DetailPlaceholder() {
