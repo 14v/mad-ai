@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.example.madai.core.model.WeatherCondition
 import com.example.madai.core.model.WindSpeed
@@ -44,7 +45,8 @@ import kotlin.math.sin
 import kotlin.random.Random
 import kotlinx.coroutines.flow.collectLatest
 
-private val SunColor = Color(0xFFFFCA28)
+private val SunColor = Color(0xFFFFC61A)
+private val SunBrightColor = Color(0xFFFFE066)
 
 /** Pale on purpose: a saturated yellow halo turns green over a blue sky. */
 private val SunHaloColor = Color(0xFFFFF3D6)
@@ -171,8 +173,8 @@ private fun cloudColor(condition: WeatherCondition, darkTheme: Boolean): Color =
 
 private fun DrawScope.drawSun(shine: Float, darkTheme: Boolean) {
     val center = Offset(size.width - 56.dp.toPx(), 72.dp.toPx())
-    val radius = 180.dp.toPx() * (1f + 0.15f * shine)
-    val alpha = (if (darkTheme) 0.4f else 0.75f) + 0.25f * shine
+    val radius = 200.dp.toPx()
+    val alpha = (if (darkTheme) 0.3f else 0.55f) + 0.4f * shine
     drawCircle(
         brush = Brush.radialGradient(
             0f to SunHaloColor.copy(alpha = alpha),
@@ -183,15 +185,16 @@ private fun DrawScope.drawSun(shine: Float, darkTheme: Boolean) {
         radius = radius,
         center = center,
     )
-    val discRadius = 28.dp.toPx() * (1f + 0.04f * shine)
-    drawCircle(SunColor, radius = discRadius, center = center)
-    // Short rays at rest; they grow with every shine.
+    // Only the brightness changes; the disc and rays keep their size.
+    val color = lerp(SunColor, SunBrightColor, shine)
+    val discRadius = 28.dp.toPx()
+    drawCircle(color, radius = discRadius, center = center)
     val rayStart = discRadius + 7.dp.toPx()
-    val rayEnd = rayStart + (8f + 8f * shine).dp.toPx()
+    val rayEnd = rayStart + 10.dp.toPx()
     repeat(SUN_RAYS) { index ->
         rotate(degrees = index * 360f / SUN_RAYS, pivot = center) {
             drawLine(
-                color = SunColor,
+                color = color,
                 start = center + Offset(rayStart, 0f),
                 end = center + Offset(rayEnd, 0f),
                 strokeWidth = 4.dp.toPx(),
@@ -202,14 +205,34 @@ private fun DrawScope.drawSun(shine: Float, darkTheme: Boolean) {
 }
 
 private fun DrawScope.drawStars(stars: List<Particle>, timeMillis: Long, darkTheme: Boolean) {
+    val maxAlpha = if (darkTheme) 0.75f else 0.95f
     stars.forEach { star ->
-        val twinkle = 0.5f + 0.5f * sin(timeMillis / 1_000f * (1f + star.size) + star.y * 2 * PI.toFloat())
-        drawCircle(
-            color = Color.White,
-            radius = (0.8f + star.size * 1.2f).dp.toPx(),
-            center = Offset(star.x * size.width, star.y * size.height * 0.45f),
-            alpha = (if (darkTheme) 0.35f else 0.6f) + 0.4f * twinkle,
-        )
+        val sparkle = starSparkle(timeMillis, seed = star.y)
+        val fadedAlpha = maxAlpha * (0.15f + 0.85f * starFade(timeMillis, seed = star.y))
+        val center = Offset(star.x * size.width, star.y * size.height * 0.45f)
+        val radius = (0.8f + star.size * 1.2f).dp.toPx() * (1f + 0.2f * sparkle)
+        drawCircle(Color.White, radius, center, alpha = fadedAlpha + (1f - fadedAlpha) * sparkle)
+        if (sparkle > 0f) {
+            // A four-point flare.
+            val flare = (3f + star.size * 4f).dp.toPx() * sparkle
+            val stroke = 1.dp.toPx()
+            drawLine(
+                color = Color.White,
+                start = center - Offset(flare, 0f),
+                end = center + Offset(flare, 0f),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+                alpha = 0.7f * sparkle,
+            )
+            drawLine(
+                color = Color.White,
+                start = center - Offset(0f, flare),
+                end = center + Offset(0f, flare),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+                alpha = 0.7f * sparkle,
+            )
+        }
     }
 }
 

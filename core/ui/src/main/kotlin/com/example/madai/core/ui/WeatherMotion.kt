@@ -3,10 +3,17 @@ package com.example.madai.core.ui
 import com.example.madai.core.model.WeatherCondition
 import com.example.madai.core.model.WindSpeed
 import kotlin.math.PI
+import kotlin.math.pow
 import kotlin.math.sin
 
-internal const val SUN_CYCLE_MILLIS = 2_000
-internal const val SUN_SHINE_MILLIS = 800
+internal const val SUN_CYCLE_MILLIS = 8_000
+internal const val SUN_SHINE_MILLIS = 6_000
+
+private const val STAR_MIN_CYCLE_MILLIS = 20_000
+private const val STAR_CYCLE_SPREAD_MILLIS = 20_000
+private const val STAR_SPARKLE_MILLIS = 1_800f
+private const val STAR_MIN_FADE_MILLIS = 4_000f
+private const val STAR_FADE_SPREAD_MILLIS = 4_000f
 
 private const val LIGHTNING_CYCLE_MILLIS = 4_000L
 private const val LIGHTNING_START_MILLIS = 2_500L
@@ -52,6 +59,29 @@ internal fun cloudVelocity(wind: WindSpeed, directionDegrees: Int): Float {
     val speed = (4 + wind.kmh * 0.8).coerceIn(4.0, 60.0).toFloat()
     val blowsLeft = sin(directionDegrees * PI / 180) > 0
     return if (blowsLeft) -speed else speed
+}
+
+/**
+ * Glint of a star from 0 (at rest) to 1. Rare: each star glints once in 20 to 40 seconds, in its own
+ * rhythm, so only a few of them do at any moment.
+ *
+ * @param seed from 0 to 1, different for every star.
+ */
+internal fun starSparkle(timeMillis: Long, seed: Float): Float {
+    val cycle = STAR_MIN_CYCLE_MILLIS + (seed * STAR_CYCLE_SPREAD_MILLIS).toLong()
+    // Any large factor works: it only scatters the starting points.
+    val time = (timeMillis + (seed * 97_000).toLong()) % cycle
+    if (time >= STAR_SPARKLE_MILLIS) return 0f
+    // Squared, so the glint swells and fades softly instead of popping.
+    return sin(time / STAR_SPARKLE_MILLIS * PI).pow(2).toFloat()
+}
+
+/** Slow, continuous fading of a star between 0 and 1; see [starSparkle] for [seed]. */
+internal fun starFade(timeMillis: Long, seed: Float): Float {
+    val period = STAR_MIN_FADE_MILLIS + seed * STAR_FADE_SPREAD_MILLIS
+    // As above, the factor only scatters the starting points.
+    val turns = timeMillis % (period * 1_000).toLong() / period + seed * 97
+    return (0.5 + 0.5 * sin(turns * 2 * PI)).toFloat()
 }
 
 /** Lightning brightness from 0 to 1: a double flash every four seconds, well below 3 flashes per second. */
