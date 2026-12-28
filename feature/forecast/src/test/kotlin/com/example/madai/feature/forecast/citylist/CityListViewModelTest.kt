@@ -1,5 +1,7 @@
 package com.example.madai.feature.forecast.citylist
 
+import com.example.madai.core.domain.RemoveCityUseCase
+import com.example.madai.core.domain.RestoreCityUseCase
 import com.example.madai.core.model.Temperature
 import com.example.madai.core.testing.data.berlin
 import com.example.madai.core.testing.data.testForecast
@@ -39,6 +41,8 @@ class CityListViewModelTest {
             userDataRepository = userDataRepository,
             networkMonitor = TestNetworkMonitor(),
             syncManager = syncManager,
+            removeCity = RemoveCityUseCase(cityRepository, userDataRepository),
+            restoreCity = RestoreCityUseCase(cityRepository, userDataRepository),
             clock = TestClock(Instant.parse("2026-11-07T17:30:00Z")),
         )
         backgroundScope.launch(mainDispatcherRule.testDispatcher) { viewModel.uiState.collect() }
@@ -74,6 +78,38 @@ class CityListViewModelTest {
         viewModel.refresh()
 
         assertEquals(1, forecastRepository.refreshAllCalls)
+    }
+
+    @Test
+    fun `removed city can be restored`() = runTest {
+        cityRepository.saveCity(berlin)
+        cityRepository.saveCity(tokyo)
+        val viewModel = createViewModel()
+
+        viewModel.onRemoveCity(berlin.id)
+        // A repeated call must not lose the undo offer.
+        viewModel.onRemoveCity(berlin.id)
+
+        assertEquals(listOf(tokyo), viewModel.success.cities.map { it.city })
+        assertEquals(berlin, viewModel.success.removedCity)
+
+        viewModel.onUndoRemoveCity()
+
+        assertEquals(listOf(berlin, tokyo), viewModel.success.cities.map { it.city })
+        assertNull(viewModel.success.removedCity)
+    }
+
+    @Test
+    fun `undo does nothing once the offer has expired`() = runTest {
+        cityRepository.saveCity(berlin)
+        val viewModel = createViewModel()
+
+        viewModel.onRemoveCity(berlin.id)
+        viewModel.onRemovedCityShown()
+        viewModel.onUndoRemoveCity()
+
+        assertNull(viewModel.success.removedCity)
+        assertTrue(viewModel.success.cities.isEmpty())
     }
 
     @Test

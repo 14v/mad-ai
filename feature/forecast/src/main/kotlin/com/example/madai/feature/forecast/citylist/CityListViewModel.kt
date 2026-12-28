@@ -7,6 +7,9 @@ import com.example.madai.core.data.repository.ForecastRepository
 import com.example.madai.core.data.repository.UserDataRepository
 import com.example.madai.core.data.util.NetworkMonitor
 import com.example.madai.core.data.util.SyncManager
+import com.example.madai.core.domain.CityRemoval
+import com.example.madai.core.domain.RemoveCityUseCase
+import com.example.madai.core.domain.RestoreCityUseCase
 import com.example.madai.core.model.City
 import com.example.madai.feature.forecast.util.dropPast
 import com.example.madai.feature.forecast.util.localDateTime
@@ -33,10 +36,13 @@ class CityListViewModel @Inject constructor(
     userDataRepository: UserDataRepository,
     networkMonitor: NetworkMonitor,
     syncManager: SyncManager,
+    private val removeCity: RemoveCityUseCase,
+    private val restoreCity: RestoreCityUseCase,
     private val clock: Clock,
 ) : ViewModel() {
 
     private val isManuallyRefreshing = MutableStateFlow(false)
+    private val lastRemoval = MutableStateFlow<CityRemoval?>(null)
 
     /** Each city's row updates independently when its forecast changes in the database. */
     private val summaries: Flow<List<CityWeatherSummary>> = cityRepository.savedCities
@@ -46,16 +52,17 @@ class CityListViewModel @Inject constructor(
         summaries,
         userDataRepository.userData,
         networkMonitor.isOnline,
-        isManuallyRefreshing,
-        syncManager.isSyncing,
-    ) { cities, userData, isOnline, refreshing, syncing ->
+        // Show the indicator for background syncs too, so the list doesn't change "silently".
+        combine(isManuallyRefreshing, syncManager.isSyncing) { refreshing, syncing -> refreshing || syncing },
+        lastRemoval,
+    ) { cities, userData, isOnline, refreshing, removal ->
         CityListUiState.Success(
             cities = cities,
             selectedCityId = userData.selectedCityId,
             temperatureUnit = userData.temperatureUnit,
-            // Show the indicator for background syncs too, so the list doesn't change "silently".
-            isRefreshing = refreshing || syncing,
+            isRefreshing = refreshing,
             isOffline = !isOnline,
+            removedCity = removal?.city,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -71,6 +78,24 @@ class CityListViewModel @Inject constructor(
             forecastRepository.refreshAll(force = true)
             isManuallyRefreshing.value = false
         }
+    }
+
+    fun onRemoveCity(cityId: Long) {
+        viewModelScope.launch {
+            // null: already removed, so keep the undo offer of the first call.
+            removeCity(cityId)?.let { lastRemoval.value = it }
+        }
+    }
+
+    fun onUndoRemoveCity() {
+        val removal = lastRemoval.value ?: return
+        lastRemoval.value = null
+        viewModelScope.launch { restoreCity(removal) }
+    }
+
+    /** The undo offer expired or was dismissed. */
+    fun onRemovedCityShown() {
+        lastRemoval.value = null
     }
 
     private fun combineSummaries(cities: List<City>): Flow<List<CityWeatherSummary>> = combine(

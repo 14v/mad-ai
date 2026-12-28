@@ -18,5 +18,17 @@ interface CityRepository {
     /** Saves [city]; does nothing if it is already saved. */
     suspend fun saveCity(city: City)
 
-    suspend fun removeCity(id: Long)
+    /** @return what was removed, for [restoreCity]; `null` if the city wasn't saved. */
+    suspend fun removeCity(id: Long): RemovedCity?
+
+    /**
+     * Undoes [removeCity]: the city returns to its original place with its cached forecast, so undo works offline.
+     * Does nothing if the city has been saved again in the meantime.
+     */
+    suspend fun restoreCity(removed: RemovedCity)
+}
+
+/** A snapshot of a removed city. Implementations carry whatever their repository needs to restore it. */
+interface RemovedCity {
+    val city: City
 }

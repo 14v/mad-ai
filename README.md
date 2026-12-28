@@ -106,7 +106,7 @@ core/
                     weather-tinted backgrounds, OfflineBanner
   testing           Test doubles (repositories, NetworkMonitor, SyncManager), MainDispatcherRule, test data
 feature/
-  forecast          City list (with current conditions) and the full forecast screen
+  forecast          City list (current conditions, swipe to remove with undo) and the full forecast screen
   search            City search & saved-city management
   settings          Units, theme, dynamic color, about
 sync/

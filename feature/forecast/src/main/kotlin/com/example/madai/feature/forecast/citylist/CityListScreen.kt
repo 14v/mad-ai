@@ -1,6 +1,8 @@
 package com.example.madai.feature.forecast.citylist
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,15 +21,29 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxDefaults
+import androidx.compose.material3.SwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -61,6 +77,9 @@ fun CityListRoute(
         onManageCitiesClick = onManageCitiesClick,
         onSettingsClick = onSettingsClick,
         onRefresh = viewModel::refresh,
+        onRemoveCity = viewModel::onRemoveCity,
+        onUndoRemoveCity = viewModel::onUndoRemoveCity,
+        onRemovedCityDismiss = viewModel::onRemovedCityShown,
         modifier = modifier,
     )
 }
@@ -73,10 +92,22 @@ internal fun CityListScreen(
     onManageCitiesClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onRefresh: () -> Unit,
+    onRemoveCity: (cityId: Long) -> Unit,
+    onUndoRemoveCity: () -> Unit,
+    onRemovedCityDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    RemovedCitySnackbar(
+        removedCity = (uiState as? CityListUiState.Success)?.removedCity,
+        hostState = snackbarHostState,
+        onUndo = onUndoRemoveCity,
+        onDismiss = onRemovedCityDismiss,
+    )
+
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.feature_forecast_cities_title)) },
@@ -117,8 +148,30 @@ internal fun CityListScreen(
                     .fillMaxSize()
                     .padding(innerPadding),
             ) {
-                CityList(uiState, onCityClick, onManageCitiesClick)
+                CityList(uiState, onCityClick, onManageCitiesClick, onRemoveCity)
             }
+        }
+    }
+}
+
+/** Offers to undo the last removal. Removing another city replaces the offer. */
+@Composable
+private fun RemovedCitySnackbar(
+    removedCity: City?,
+    hostState: SnackbarHostState,
+    onUndo: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val message = removedCity?.let { stringResource(R.string.feature_forecast_city_removed, it.name) }
+    val undoLabel = stringResource(R.string.feature_forecast_undo)
+    val currentOnUndo by rememberUpdatedState(onUndo)
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+
+    LaunchedEffect(removedCity?.id) {
+        if (message == null) return@LaunchedEffect
+        when (hostState.showSnackbar(message, actionLabel = undoLabel, duration = SnackbarDuration.Long)) {
+            SnackbarResult.ActionPerformed -> currentOnUndo()
+            SnackbarResult.Dismissed -> currentOnDismiss()
         }
     }
 }
@@ -128,6 +181,7 @@ private fun CityList(
     uiState: CityListUiState.Success,
     onCityClick: (cityId: Long) -> Unit,
     onAddCityClick: () -> Unit,
+    onRemoveCity: (cityId: Long) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -148,14 +202,60 @@ private fun CityList(
             }
         }
         items(uiState.cities, key = { it.city.id }) { summary ->
-            CityWeatherCard(
-                summary = summary,
-                unit = uiState.temperatureUnit,
-                selected = summary.city.id == uiState.selectedCityId,
-                onClick = { onCityClick(summary.city.id) },
-                modifier = Modifier.animateItem(),
-            )
+            val removeLabel = stringResource(R.string.feature_forecast_remove_city, summary.city.name)
+            SwipeToRemove(onRemove = { onRemoveCity(summary.city.id) }, modifier = Modifier.animateItem()) {
+                CityWeatherCard(
+                    summary = summary,
+                    unit = uiState.temperatureUnit,
+                    selected = summary.city.id == uiState.selectedCityId,
+                    onClick = { onCityClick(summary.city.id) },
+                    // Swiping isn't possible with a screen reader or switch access.
+                    modifier = Modifier.semantics {
+                        customActions = listOf(
+                            CustomAccessibilityAction(removeLabel) {
+                                onRemoveCity(summary.city.id)
+                                true
+                            },
+                        )
+                    },
+                )
+            }
         }
+    }
+}
+
+/** Swipe towards the start edge to remove. */
+@Composable
+private fun SwipeToRemove(onRemove: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val positionalThreshold = SwipeToDismissBoxDefaults.positionalThreshold
+    // Not rememberSwipeToDismissBoxState(): it is saveable, so a city brought back by undo could
+    // restore the swiped-away state and be removed again.
+    val state = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, positionalThreshold) }
+    SwipeToDismissBox(
+        state = state,
+        backgroundContent = {
+            // Only while swiping: otherwise the color would show through at the card's rounded corners.
+            if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.errorContainer, CardDefaults.shape)
+                        .padding(horizontal = 24.dp),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    Icon(
+                        painter = painterResource(BreezeIcons.Delete),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
+            }
+        },
+        modifier = modifier,
+        enableDismissFromStartToEnd = false,
+        onDismiss = { onRemove() },
+    ) {
+        content()
     }
 }
 
@@ -242,6 +342,9 @@ private fun CityListScreenPreview() {
             onManageCitiesClick = {},
             onSettingsClick = {},
             onRefresh = {},
+            onRemoveCity = {},
+            onUndoRemoveCity = {},
+            onRemovedCityDismiss = {},
         )
     }
 }

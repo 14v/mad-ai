@@ -1,6 +1,7 @@
 package com.example.madai.core.testing.repository
 
 import com.example.madai.core.data.repository.CityRepository
+import com.example.madai.core.data.repository.RemovedCity
 import com.example.madai.core.model.City
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,5 +28,22 @@ class TestCityRepository : CityRepository {
         if (list.any { it.id == city.id }) list else list + city
     }
 
-    override suspend fun removeCity(id: Long) = cities.update { list -> list.filterNot { it.id == id } }
+    override suspend fun removeCity(id: Long): RemovedCity? {
+        val index = cities.value.indexOfFirst { it.id == id }
+        if (index == -1) return null
+        val removed = TestRemovedCity(cities.value[index], index)
+        cities.update { it - removed.city }
+        return removed
+    }
+
+    override suspend fun restoreCity(removed: RemovedCity) = cities.update { list ->
+        val index = (removed as TestRemovedCity).index.coerceAtMost(list.size)
+        if (list.any { it.id == removed.city.id }) {
+            list
+        } else {
+            list.take(index) + removed.city + list.drop(index)
+        }
+    }
 }
+
+private class TestRemovedCity(override val city: City, val index: Int) : RemovedCity

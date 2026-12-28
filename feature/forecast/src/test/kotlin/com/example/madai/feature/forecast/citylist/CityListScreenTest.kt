@@ -1,12 +1,19 @@
 package com.example.madai.feature.forecast.citylist
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import com.example.madai.core.designsystem.theme.BreezeTheme
 import com.example.madai.core.model.TemperatureUnit
 import com.example.madai.core.testing.data.berlin
@@ -24,7 +31,7 @@ class CityListScreenTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
-    private fun string(id: Int) = composeTestRule.activity.getString(id)
+    private fun string(id: Int, vararg args: Any) = composeTestRule.activity.getString(id, *args)
 
     private fun success(vararg rows: CityWeatherSummary) = CityListUiState.Success(
         cities = rows.toList(),
@@ -39,6 +46,7 @@ class CityListScreenTest {
         onCityClick: (Long) -> Unit = {},
         onManageCitiesClick: () -> Unit = {},
         onSettingsClick: () -> Unit = {},
+        onRemoveCity: (Long) -> Unit = {},
     ) = composeTestRule.setContent {
         BreezeTheme {
             CityListScreen(
@@ -47,6 +55,9 @@ class CityListScreenTest {
                 onManageCitiesClick = onManageCitiesClick,
                 onSettingsClick = onSettingsClick,
                 onRefresh = {},
+                onRemoveCity = onRemoveCity,
+                onUndoRemoveCity = {},
+                onRemovedCityDismiss = {},
             )
         }
     }
@@ -81,6 +92,52 @@ class CityListScreenTest {
         composeTestRule.onNodeWithText(berlin.name, substring = true).performClick()
 
         assertEquals(listOf(tokyo.id, berlin.id), opened)
+    }
+
+    @Test
+    fun swipedCity_isRemoved_andUndoBringsItBack() {
+        val rows = listOf(CityWeatherSummary(berlin, null, null), CityWeatherSummary(tokyo, null, null))
+        var uiState by mutableStateOf(success(*rows.toTypedArray()))
+        val removed = mutableListOf<Long>()
+        composeTestRule.setContent {
+            BreezeTheme {
+                CityListScreen(
+                    uiState = uiState,
+                    onCityClick = {},
+                    onManageCitiesClick = {},
+                    onSettingsClick = {},
+                    onRefresh = {},
+                    onRemoveCity = { id ->
+                        removed += id
+                        uiState = uiState.copy(cities = rows.filter { it.city.id != id }, removedCity = berlin)
+                    },
+                    onUndoRemoveCity = { uiState = uiState.copy(cities = rows, removedCity = null) },
+                    onRemovedCityDismiss = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText(berlin.name, substring = true).performTouchInput { swipeLeft() }
+        composeTestRule.onNodeWithText(string(R.string.feature_forecast_city_removed, berlin.name)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(string(R.string.feature_forecast_undo)).performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText(berlin.name, substring = true).assertIsDisplayed()
+        // Exactly once: the restored row must not come back in its swiped-away state.
+        assertEquals(listOf(berlin.id), removed)
+    }
+
+    @Test
+    fun city_canBeRemovedWithAccessibilityAction() {
+        val removed = mutableListOf<Long>()
+        setContent(success(CityWeatherSummary(berlin, null, null)), onRemoveCity = { removed += it })
+
+        val actions = composeTestRule.onNodeWithText(berlin.name, substring = true)
+            .fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+        val label = string(R.string.feature_forecast_remove_city, berlin.name)
+        composeTestRule.runOnIdle { actions.single { it.label == label }.action() }
+
+        assertEquals(listOf(berlin.id), removed)
     }
 
     @Test

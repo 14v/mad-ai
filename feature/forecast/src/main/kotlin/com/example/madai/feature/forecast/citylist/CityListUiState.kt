@@ -17,5 +17,7 @@ sealed interface CityListUiState {
         val temperatureUnit: TemperatureUnit,
         val isRefreshing: Boolean,
         val isOffline: Boolean,
+        /** Just removed; the UI offers to undo it, then acknowledges. */
+        val removedCity: City? = null,
     ) : CityListUiState
 }
