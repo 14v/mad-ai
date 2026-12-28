@@ -26,9 +26,9 @@ class OfflineFirstForecastRepositoryTest {
     private val clock = TestClock()
     private val repository = OfflineFirstForecastRepository(cityDao, forecastDao, network, clock)
 
-    private suspend fun saveCity(id: Long, latitude: Double = 52.5) {
+    private suspend fun saveCity(id: Long, latitude: Double = 35.7) {
         cityDao.insertOrIgnoreCity(
-            CityEntity(id, "City $id", null, null, null, latitude, 13.4, "Europe/Berlin", clock.now()),
+            CityEntity(id, "City $id", null, null, null, latitude, 139.7, "Asia/Tokyo", clock.now()),
         )
     }
 

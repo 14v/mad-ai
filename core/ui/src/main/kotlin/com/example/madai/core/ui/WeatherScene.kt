@@ -8,7 +8,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -87,7 +89,8 @@ fun WeatherScene(
     Box(modifier.fillMaxSize().clipToBounds()) {
         if (condition.hasClearSky && isDay) {
             val shine = rememberSunShine()
-            Canvas(Modifier.fillMaxSize()) { drawSun(shine.value, darkTheme) }
+            val statusBars = WindowInsets.statusBars
+            Canvas(Modifier.fillMaxSize()) { drawSun(shine.value, darkTheme, topInset = statusBars.getTop(this)) }
         }
         // A clear day has nothing but the sun, so it doesn't need to draw every frame.
         if (condition != WeatherCondition.CLEAR || !isDay) {
@@ -171,8 +174,15 @@ private fun cloudColor(condition: WeatherCondition, darkTheme: Boolean): Color =
     else -> Color.White.copy(alpha = 0.35f)
 }
 
-private fun DrawScope.drawSun(shine: Float, darkTheme: Boolean) {
-    val center = Offset(size.width - 56.dp.toPx(), 72.dp.toPx())
+private fun DrawScope.drawSun(shine: Float, darkTheme: Boolean, topInset: Int) {
+    val discRadius = 24.dp.toPx()
+    val rayStart = discRadius + 6.dp.toPx()
+    val rayEnd = rayStart + 8.dp.toPx()
+    // Clear of the screen edge and the status bar, and small enough not to reach the city name.
+    val center = Offset(
+        x = size.width - 24.dp.toPx() - rayEnd,
+        y = topInset + 12.dp.toPx() + rayEnd,
+    )
     val radius = 200.dp.toPx()
     val alpha = (if (darkTheme) 0.3f else 0.55f) + 0.4f * shine
     drawCircle(
@@ -187,10 +197,7 @@ private fun DrawScope.drawSun(shine: Float, darkTheme: Boolean) {
     )
     // Only the brightness changes; the disc and rays keep their size.
     val color = lerp(SunColor, SunBrightColor, shine)
-    val discRadius = 28.dp.toPx()
     drawCircle(color, radius = discRadius, center = center)
-    val rayStart = discRadius + 7.dp.toPx()
-    val rayEnd = rayStart + 10.dp.toPx()
     repeat(SUN_RAYS) { index ->
         rotate(degrees = index * 360f / SUN_RAYS, pivot = center) {
             drawLine(

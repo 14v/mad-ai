@@ -32,8 +32,8 @@ class TestBreezeNetworkDataSource : BreezeNetworkDataSource {
 }
 
 fun testNetworkForecast(temperature: Double = 3.5) = NetworkForecast(
-    timezone = "Europe/Berlin",
-    utcOffsetSeconds = 3600,
+    timezone = "Asia/Tokyo",
+    utcOffsetSeconds = 32_400,
     current = NetworkForecast.Current(
         time = LocalDateTime(2026, 11, 7, 18, 30),
         temperature = temperature,

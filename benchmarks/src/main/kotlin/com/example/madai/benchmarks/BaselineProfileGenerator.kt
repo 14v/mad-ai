@@ -25,7 +25,7 @@ class BaselineProfileGenerator {
         waitForCityList()
 
         // First launch: empty list → search → add a city → its forecast.
-        addCity("Berlin")
+        addCity("Tokyo")
         goBackToCityList()
         openSettingsAndBack()
     }

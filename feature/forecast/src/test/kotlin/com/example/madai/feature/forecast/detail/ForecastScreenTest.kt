@@ -10,7 +10,7 @@ import com.example.madai.core.designsystem.theme.BreezeTheme
 import com.example.madai.core.model.Forecast
 import com.example.madai.core.model.TemperatureUnit
 import com.example.madai.core.model.WindSpeedUnit
-import com.example.madai.core.testing.data.berlin
+import com.example.madai.core.testing.data.newcastle
 import com.example.madai.core.testing.data.testForecast
 import com.example.madai.feature.forecast.R
 import kotlin.test.Test
@@ -27,10 +27,10 @@ class ForecastScreenTest {
 
     private fun string(id: Int) = composeTestRule.activity.getString(id)
 
-    private val forecast = testForecast(berlin.id)
+    private val forecast = testForecast(newcastle.id)
 
     private fun success(forecast: Forecast?, showRefreshError: Boolean = false) = ForecastUiState.Success(
-        city = berlin,
+        city = newcastle,
         forecast = forecast,
         temperatureUnit = TemperatureUnit.CELSIUS,
         windSpeedUnit = WindSpeedUnit.KMH,
@@ -62,7 +62,7 @@ class ForecastScreenTest {
     fun forecast_showsCityConditionsAndAge() {
         setContent(success(forecast))
 
-        composeTestRule.onNodeWithText(berlin.name).assertIsDisplayed()
+        composeTestRule.onNodeWithText(newcastle.name).assertIsDisplayed()
         composeTestRule.onNodeWithText("4°").assertIsDisplayed()
         // Relative to the state's `now`, not the device clock, so the text is deterministic.
         composeTestRule.onNodeWithText("5 minutes ago", substring = true).assertIsDisplayed()

@@ -3,7 +3,7 @@ package com.example.madai.feature.forecast.citylist
 import com.example.madai.core.domain.RemoveCityUseCase
 import com.example.madai.core.domain.RestoreCityUseCase
 import com.example.madai.core.model.Temperature
-import com.example.madai.core.testing.data.berlin
+import com.example.madai.core.testing.data.newcastle
 import com.example.madai.core.testing.data.testForecast
 import com.example.madai.core.testing.data.tokyo
 import com.example.madai.core.testing.repository.TestCityRepository
@@ -58,11 +58,11 @@ class CityListViewModelTest {
 
     @Test
     fun `each city row updates as its forecast arrives`() = runTest {
-        cityRepository.saveCity(berlin)
+        cityRepository.saveCity(newcastle)
         cityRepository.saveCity(tokyo)
         val viewModel = createViewModel()
 
-        assertEquals(listOf(berlin, tokyo), viewModel.success.cities.map { it.city })
+        assertEquals(listOf(newcastle, tokyo), viewModel.success.cities.map { it.city })
         assertNull(viewModel.success.cities[1].current)
 
         forecastRepository.sendForecast(testForecast(tokyo.id, temperatureCelsius = 15.0))
@@ -82,29 +82,29 @@ class CityListViewModelTest {
 
     @Test
     fun `removed city can be restored`() = runTest {
-        cityRepository.saveCity(berlin)
+        cityRepository.saveCity(newcastle)
         cityRepository.saveCity(tokyo)
         val viewModel = createViewModel()
 
-        viewModel.onRemoveCity(berlin.id)
+        viewModel.onRemoveCity(newcastle.id)
         // A repeated call must not lose the undo offer.
-        viewModel.onRemoveCity(berlin.id)
+        viewModel.onRemoveCity(newcastle.id)
 
         assertEquals(listOf(tokyo), viewModel.success.cities.map { it.city })
-        assertEquals(berlin, viewModel.success.removedCity)
+        assertEquals(newcastle, viewModel.success.removedCity)
 
         viewModel.onUndoRemoveCity()
 
-        assertEquals(listOf(berlin, tokyo), viewModel.success.cities.map { it.city })
+        assertEquals(listOf(newcastle, tokyo), viewModel.success.cities.map { it.city })
         assertNull(viewModel.success.removedCity)
     }
 
     @Test
     fun `undo does nothing once the offer has expired`() = runTest {
-        cityRepository.saveCity(berlin)
+        cityRepository.saveCity(newcastle)
         val viewModel = createViewModel()
 
-        viewModel.onRemoveCity(berlin.id)
+        viewModel.onRemoveCity(newcastle.id)
         viewModel.onRemovedCityShown()
         viewModel.onUndoRemoveCity()
 

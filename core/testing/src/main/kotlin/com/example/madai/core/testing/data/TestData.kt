@@ -12,17 +12,6 @@ import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 
-val berlin = City(
-    id = 2950159,
-    name = "Berlin",
-    region = "State of Berlin",
-    country = "Germany",
-    countryCode = "DE",
-    latitude = 52.52437,
-    longitude = 13.41053,
-    timeZone = "Europe/Berlin",
-)
-
 val tokyo = City(
     id = 1850147,
     name = "Tokyo",
@@ -32,6 +21,28 @@ val tokyo = City(
     latitude = 35.6895,
     longitude = 139.69171,
     timeZone = "Asia/Tokyo",
+)
+
+val newcastle = City(
+    id = 2155472,
+    name = "Newcastle",
+    region = "New South Wales",
+    country = "Australia",
+    countryCode = "AU",
+    latitude = -32.92953,
+    longitude = 151.7801,
+    timeZone = "Australia/Sydney",
+)
+
+val rioDeJaneiro = City(
+    id = 3451190,
+    name = "Rio de Janeiro",
+    region = "Rio de Janeiro",
+    country = "Brazil",
+    countryCode = "BR",
+    latitude = -22.90642,
+    longitude = -43.18223,
+    timeZone = "America/Sao_Paulo",
 )
 
 fun testForecast(cityId: Long, temperatureCelsius: Double = 3.5) = Forecast(

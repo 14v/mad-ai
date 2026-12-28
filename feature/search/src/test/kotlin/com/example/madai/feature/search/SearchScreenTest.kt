@@ -9,7 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.example.madai.core.designsystem.theme.BreezeTheme
 import com.example.madai.core.model.City
-import com.example.madai.core.testing.data.berlin
+import com.example.madai.core.testing.data.newcastle
 import com.example.madai.core.testing.data.tokyo
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,7 +55,7 @@ class SearchScreenTest {
     fun savedCities_canBeRemoved() {
         val removed = mutableListOf<City>()
         setContent(
-            SearchUiState(savedCities = listOf(SavedCity(berlin, true), SavedCity(tokyo, false))),
+            SearchUiState(savedCities = listOf(SavedCity(newcastle, true), SavedCity(tokyo, false))),
             onRemoveCity = { removed += it },
         )
 
@@ -72,14 +72,14 @@ class SearchScreenTest {
         val added = mutableListOf<City>()
         setContent(
             SearchUiState(
-                results = SearchResultsUiState.Success("ber", listOf(SearchResult(berlin, isSaved = false))),
+                results = SearchResultsUiState.Success("ber", listOf(SearchResult(newcastle, isSaved = false))),
             ),
             onResultClick = { added += it },
         )
 
-        composeTestRule.onNodeWithText(berlin.name).performClick()
+        composeTestRule.onNodeWithText(newcastle.name).performClick()
 
-        assertEquals(listOf(berlin), added)
+        assertEquals(listOf(newcastle), added)
     }
 
     @Test

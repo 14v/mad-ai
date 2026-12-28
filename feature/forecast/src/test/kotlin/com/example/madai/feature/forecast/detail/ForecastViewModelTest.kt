@@ -1,7 +1,7 @@
 package com.example.madai.feature.forecast.detail
 
 import com.example.madai.core.model.TemperatureUnit
-import com.example.madai.core.testing.data.berlin
+import com.example.madai.core.testing.data.newcastle
 import com.example.madai.core.testing.data.testForecast
 import com.example.madai.core.testing.repository.TestCityRepository
 import com.example.madai.core.testing.repository.TestForecastRepository
@@ -32,12 +32,12 @@ class ForecastViewModelTest {
     private val userDataRepository = TestUserDataRepository()
     private val networkMonitor = TestNetworkMonitor()
 
-    // 2026-11-08 20:30 in Berlin (UTC+1): one day after the cached test forecast was made.
+    // 2026-11-08 20:30 in Newcastle (UTC+1): one day after the cached test forecast was made.
     private val clock = TestClock(Instant.parse("2026-11-08T19:30:00Z"))
 
     private fun TestScope.createViewModel(): ForecastViewModel {
         val viewModel = ForecastViewModel(
-            cityId = berlin.id,
+            cityId = newcastle.id,
             cityRepository = cityRepository,
             forecastRepository = forecastRepository,
             userDataRepository = userDataRepository,
@@ -50,29 +50,30 @@ class ForecastViewModelTest {
 
     @Test
     fun `opening a city selects it and refreshes if stale`() = runTest {
-        cityRepository.saveCity(berlin)
+        cityRepository.saveCity(newcastle)
 
         createViewModel()
 
-        assertEquals(berlin.id, userDataRepository.userData.value.selectedCityId)
-        assertEquals(listOf(berlin.id), forecastRepository.refreshedCityIds)
+        assertEquals(newcastle.id, userDataRepository.userData.value.selectedCityId)
+        assertEquals(listOf(newcastle.id), forecastRepository.refreshedCityIds)
     }
 
     @Test
     fun `past days and hours of a cached forecast are dropped`() = runTest {
-        cityRepository.saveCity(berlin)
-        forecastRepository.sendForecast(testForecast(berlin.id)) // hours 18-23 on Nov 7, days Nov 7-13
+        cityRepository.saveCity(newcastle)
+        forecastRepository.sendForecast(testForecast(newcastle.id)) // hours 18-23 on Nov 7, days Nov 7-13
 
         val state = assertIs<ForecastUiState.Success>(createViewModel().uiState.value)
 
-        assertEquals(LocalDate(2026, 11, 8), state.forecast!!.daily.first().date)
+        // The clock says Nov 8 in UTC, but it is already Nov 9 in Newcastle.
+        assertEquals(LocalDate(2026, 11, 9), state.forecast!!.daily.first().date)
         assertTrue(state.forecast.hourly.isEmpty())
         assertEquals(TemperatureUnit.CELSIUS, state.temperatureUnit)
     }
 
     @Test
     fun `failed refresh raises a one-shot error flag`() = runTest {
-        cityRepository.saveCity(berlin)
+        cityRepository.saveCity(newcastle)
         forecastRepository.refreshError = IOException()
 
         val viewModel = createViewModel()
@@ -84,17 +85,17 @@ class ForecastViewModelTest {
 
     @Test
     fun `removing the city reports CityNotFound`() = runTest {
-        cityRepository.saveCity(berlin)
+        cityRepository.saveCity(newcastle)
         val viewModel = createViewModel()
 
-        cityRepository.removeCity(berlin.id)
+        cityRepository.removeCity(newcastle.id)
 
         assertEquals(ForecastUiState.CityNotFound, viewModel.uiState.value)
     }
 
     @Test
     fun `offline state is reflected`() = runTest {
-        cityRepository.saveCity(berlin)
+        cityRepository.saveCity(newcastle)
         networkMonitor.setConnected(false)
 
         assertTrue(assertIs<ForecastUiState.Success>(createViewModel().uiState.value).isOffline)

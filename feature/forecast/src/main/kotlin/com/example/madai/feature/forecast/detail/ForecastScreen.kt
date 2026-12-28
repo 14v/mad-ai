@@ -227,7 +227,7 @@ private fun ForecastContent(state: ForecastUiState.Success, onRetry: () -> Unit)
 @PreviewDevices
 @Composable
 private fun ForecastScreenPreview() {
-    val city = City(1, "Berlin", "Berlin", "Germany", "DE", 52.5, 13.4, "Europe/Berlin")
+    val city = City(1, "Tokyo", "Tokyo", "Japan", "JP", 35.7, 139.7, "Asia/Tokyo")
     val forecast = Forecast(
         cityId = 1,
         current = CurrentWeather(

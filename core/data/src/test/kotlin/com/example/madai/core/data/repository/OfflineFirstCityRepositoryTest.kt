@@ -22,8 +22,21 @@ class OfflineFirstCityRepositoryTest {
     private val forecastDao = TestForecastDao()
     private val network = TestBreezeNetworkDataSource().apply {
         cities = listOf(
-            NetworkCity(id = 1, name = "Berlin", latitude = 52.5, longitude = 13.4, admin1 = "Berlin", timezone = null),
-            NetworkCity(id = 2, name = "Bern", latitude = 46.9, longitude = 7.4, timezone = "Europe/Zurich"),
+            NetworkCity(
+                id = 1,
+                name = "Newcastle",
+                latitude = -32.9,
+                longitude = 151.8,
+                admin1 = "New South Wales",
+                timezone = null,
+            ),
+            NetworkCity(
+                id = 2,
+                name = "Rio de Janeiro",
+                latitude = -22.9,
+                longitude = -43.2,
+                timezone = "America/Sao_Paulo",
+            ),
         )
     }
     private val clock = TestClock()
@@ -37,62 +50,62 @@ class OfflineFirstCityRepositoryTest {
 
     @Test
     fun `search maps network results to domain model`() = runTest {
-        val berlin = repository.searchCities("Berl").single()
+        val newcastle = repository.searchCities("Newc").single()
 
-        assertEquals("Berlin", berlin.name)
-        assertEquals("Berlin", berlin.region)
-        assertEquals("UTC", berlin.timeZone)
+        assertEquals("Newcastle", newcastle.name)
+        assertEquals("New South Wales", newcastle.region)
+        assertEquals("UTC", newcastle.timeZone)
     }
 
     @Test
     fun `saved cities are emitted in insertion order`() = runTest {
-        val (berlin, bern) = repository.searchCities("Ber")
+        val (newcastle, rio) = repository.searchCities("ne")
 
         repository.savedCities.test {
             assertEquals(emptyList(), awaitItem())
-            repository.saveCity(bern)
-            assertEquals(listOf(bern), awaitItem())
+            repository.saveCity(rio)
+            assertEquals(listOf(rio), awaitItem())
             clock.advanceBy(1.seconds)
-            repository.saveCity(berlin)
-            assertEquals(listOf(bern, berlin), awaitItem())
-            repository.removeCity(bern.id)
-            assertEquals(listOf(berlin), awaitItem())
+            repository.saveCity(newcastle)
+            assertEquals(listOf(rio, newcastle), awaitItem())
+            repository.removeCity(rio.id)
+            assertEquals(listOf(newcastle), awaitItem())
         }
     }
 
     @Test
     fun `restoring a city brings back its position and cached forecast`() = runTest {
-        val (berlin, bern) = repository.searchCities("Ber")
-        repository.saveCity(berlin)
+        val (newcastle, rio) = repository.searchCities("ne")
+        repository.saveCity(newcastle)
         clock.advanceBy(1.seconds)
-        repository.saveCity(bern)
-        val weather = testCurrentWeather(berlin.id)
+        repository.saveCity(rio)
+        val weather = testCurrentWeather(newcastle.id)
         forecastDao.replaceForecast(weather, emptyList(), emptyList())
 
-        val removed = assertNotNull(repository.removeCity(berlin.id))
+        val removed = assertNotNull(repository.removeCity(newcastle.id))
         // The fake DAO has no foreign keys; overwrite the row so that only a restore can bring it back.
         forecastDao.upsertCurrent(weather.copy(temperatureCelsius = -99.0))
         clock.advanceBy(1.seconds)
         repository.restoreCity(removed)
 
-        assertEquals(berlin, removed.city)
-        assertEquals(listOf(berlin, bern), repository.savedCities.first())
-        assertEquals(weather, forecastDao.observeForecast(berlin.id).first()?.current)
+        assertEquals(newcastle, removed.city)
+        assertEquals(listOf(newcastle, rio), repository.savedCities.first())
+        assertEquals(weather, forecastDao.observeForecast(newcastle.id).first()?.current)
     }
 
     @Test
     fun `restoring keeps the newer forecast of a city that was saved again`() = runTest {
-        val berlin = repository.searchCities("Ber").first()
-        repository.saveCity(berlin)
-        forecastDao.replaceForecast(testCurrentWeather(berlin.id), emptyList(), emptyList())
-        val removed = assertNotNull(repository.removeCity(berlin.id))
+        val newcastle = repository.searchCities("ne").first()
+        repository.saveCity(newcastle)
+        forecastDao.replaceForecast(testCurrentWeather(newcastle.id), emptyList(), emptyList())
+        val removed = assertNotNull(repository.removeCity(newcastle.id))
 
-        repository.saveCity(berlin)
-        val newer = testCurrentWeather(berlin.id).copy(temperatureCelsius = 20.0)
+        repository.saveCity(newcastle)
+        val newer = testCurrentWeather(newcastle.id).copy(temperatureCelsius = 20.0)
         forecastDao.replaceForecast(newer, emptyList(), emptyList())
         repository.restoreCity(removed)
 
-        assertEquals(newer, forecastDao.observeForecast(berlin.id).first()?.current)
+        assertEquals(newer, forecastDao.observeForecast(newcastle.id).first()?.current)
     }
 
     @Test

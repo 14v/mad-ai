@@ -284,9 +284,9 @@ internal object SearchTestTags {
 }
 
 private val previewCities = listOf(
-    City(2950159, "Berlin", "State of Berlin", "Germany", "DE", 52.52, 13.41, "Europe/Berlin"),
     City(1850147, "Tokyo", "Tokyo", "Japan", "JP", 35.69, 139.69, "Asia/Tokyo"),
-    City(5128581, "New York", "New York", "United States", "US", 40.71, -74.0, "America/New_York"),
+    City(2155472, "Newcastle", "New South Wales", "Australia", "AU", -32.93, 151.78, "Australia/Sydney"),
+    City(3451190, "Rio de Janeiro", "Rio de Janeiro", "Brazil", "BR", -22.91, -43.18, "America/Sao_Paulo"),
 )
 
 internal class SearchUiStatePreviewProvider : PreviewParameterProvider<SearchUiState> {
@@ -295,7 +295,7 @@ internal class SearchUiStatePreviewProvider : PreviewParameterProvider<SearchUiS
         SearchUiState(savedCities = previewCities.mapIndexed { i, city -> SavedCity(city, isSelected = i == 0) }),
         SearchUiState(
             results = SearchResultsUiState.Success(
-                query = "Ber",
+                query = "Tok",
                 results = previewCities.mapIndexed { i, city -> SearchResult(city, isSaved = i == 0) },
             ),
             addingCityId = previewCities[1].id,

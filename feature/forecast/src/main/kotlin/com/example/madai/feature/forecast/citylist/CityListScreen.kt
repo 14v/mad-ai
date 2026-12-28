@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
@@ -54,7 +55,10 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -65,7 +69,11 @@ import com.example.madai.core.designsystem.component.PreviewThemes
 import com.example.madai.core.designsystem.icon.BreezeIcons
 import com.example.madai.core.designsystem.theme.BreezeTheme
 import com.example.madai.core.model.City
+import com.example.madai.core.model.CurrentWeather
+import com.example.madai.core.model.Temperature
 import com.example.madai.core.model.TemperatureUnit
+import com.example.madai.core.model.WeatherCondition
+import com.example.madai.core.model.WindSpeed
 import com.example.madai.core.ui.OfflineBanner
 import com.example.madai.core.ui.countryFlagEmoji
 import com.example.madai.core.ui.format
@@ -73,6 +81,7 @@ import com.example.madai.core.ui.iconRes
 import com.example.madai.core.ui.labelRes
 import com.example.madai.feature.forecast.R
 import kotlin.math.roundToInt
+import kotlinx.datetime.LocalDateTime
 
 @Composable
 fun CityListRoute(
@@ -386,22 +395,59 @@ private fun CityWeatherCard(
                     modifier = Modifier.size(40.dp),
                     tint = Color.Unspecified,
                 )
-                Text(text = current.temperature.format(unit), style = MaterialTheme.typography.displaySmall)
+                Text(
+                    text = current.temperature.format(unit),
+                    style = MaterialTheme.typography.displaySmall,
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                    modifier = Modifier.widthIn(min = temperatureColumnWidth()),
+                )
             } ?: Spacer(Modifier.size(40.dp))
         }
+    }
+}
+
+/** Fits the widest usual temperature, so the weather icons line up whatever the temperatures are. */
+@Composable
+private fun temperatureColumnWidth(): Dp {
+    val textMeasurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.displaySmall
+    val density = LocalDensity.current
+    return remember(textMeasurer, style, density) {
+        val widest = listOf("-88°", "108°").maxOf { textMeasurer.measure(it, style, density = density).size.width }
+        with(density) { widest.toDp() }
     }
 }
 
 @PreviewThemes
 @Composable
 private fun CityListScreenPreview() {
-    val city = City(1, "Berlin", "Berlin", "Germany", "DE", 52.5, 13.4, "Europe/Berlin")
+    fun summary(city: City, condition: WeatherCondition, celsius: Double) = CityWeatherSummary(
+        city = city,
+        current = CurrentWeather(
+            time = LocalDateTime(2026, 11, 8, 12, 0),
+            temperature = Temperature(celsius),
+            apparentTemperature = Temperature(celsius),
+            relativeHumidity = 76,
+            windSpeed = WindSpeed(14.0),
+            windDirectionDegrees = 230,
+            pressureHpa = 1018.0,
+            condition = condition,
+            isDay = true,
+        ),
+        today = null,
+    )
+    val tokyo = City(1, "Tokyo", "Tokyo", "Japan", "JP", 35.7, 139.7, "Asia/Tokyo")
+    val newcastle = City(2, "Newcastle", "New South Wales", "Australia", "AU", -32.9, 151.8, "Australia/Sydney")
+    val rio = City(3, "Rio de Janeiro", "Rio de Janeiro", "Brazil", "BR", -22.9, -43.2, "America/Sao_Paulo")
     BreezeTheme {
         CityListScreen(
             uiState = CityListUiState.Success(
                 cities = listOf(
-                    CityWeatherSummary(city, current = null, today = null),
-                    CityWeatherSummary(city.copy(id = 2, name = "Tokyo", countryCode = "JP"), null, null),
+                    summary(tokyo, WeatherCondition.RAIN, celsius = 9.0),
+                    summary(newcastle, WeatherCondition.CLEAR, celsius = 24.0),
+                    // Not downloaded yet.
+                    CityWeatherSummary(rio, current = null, today = null),
                 ),
                 selectedCityId = 1,
                 temperatureUnit = TemperatureUnit.CELSIUS,

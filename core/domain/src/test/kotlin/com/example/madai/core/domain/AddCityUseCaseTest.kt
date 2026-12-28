@@ -1,6 +1,6 @@
 package com.example.madai.core.domain
 
-import com.example.madai.core.testing.data.berlin
+import com.example.madai.core.testing.data.newcastle
 import com.example.madai.core.testing.repository.TestCityRepository
 import com.example.madai.core.testing.repository.TestForecastRepository
 import com.example.madai.core.testing.repository.TestUserDataRepository
@@ -19,22 +19,22 @@ class AddCityUseCaseTest {
 
     @Test
     fun `adds, selects and refreshes the city`() = runTest {
-        val result = addCity(berlin)
+        val result = addCity(newcastle)
 
         assertTrue(result.isSuccess)
-        assertEquals(listOf(berlin), cityRepository.savedCities.first())
-        assertEquals(berlin.id, userDataRepository.userData.first().selectedCityId)
-        assertEquals(listOf(berlin.id), forecastRepository.refreshedCityIds)
+        assertEquals(listOf(newcastle), cityRepository.savedCities.first())
+        assertEquals(newcastle.id, userDataRepository.userData.first().selectedCityId)
+        assertEquals(listOf(newcastle.id), forecastRepository.refreshedCityIds)
     }
 
     @Test
     fun `city is kept when the initial refresh fails`() = runTest {
         forecastRepository.refreshError = IOException("offline")
 
-        val result = addCity(berlin)
+        val result = addCity(newcastle)
 
         assertTrue(result.isFailure)
-        assertEquals(listOf(berlin), cityRepository.savedCities.first())
-        assertEquals(berlin.id, userDataRepository.userData.first().selectedCityId)
+        assertEquals(listOf(newcastle), cityRepository.savedCities.first())
+        assertEquals(newcastle.id, userDataRepository.userData.first().selectedCityId)
     }
 }

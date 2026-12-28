@@ -1,6 +1,7 @@
 package com.example.madai.core.domain
 
-import com.example.madai.core.testing.data.berlin
+import com.example.madai.core.testing.data.newcastle
+import com.example.madai.core.testing.data.rioDeJaneiro
 import com.example.madai.core.testing.data.tokyo
 import com.example.madai.core.testing.repository.TestCityRepository
 import com.example.madai.core.testing.repository.TestUserDataRepository
@@ -21,42 +22,41 @@ class RestoreCityUseCaseTest {
 
     @Test
     fun `restoring the selected city restores its position and selection`() = runTest {
-        cityRepository.saveCity(berlin)
+        cityRepository.saveCity(newcastle)
         cityRepository.saveCity(tokyo)
-        userDataRepository.setSelectedCityId(berlin.id)
+        userDataRepository.setSelectedCityId(newcastle.id)
 
-        restoreCity(assertNotNull(removeCity(berlin.id)))
+        restoreCity(assertNotNull(removeCity(newcastle.id)))
 
-        assertEquals(listOf(berlin, tokyo), cityRepository.savedCities.first())
-        assertEquals(berlin.id, selectedCityId())
+        assertEquals(listOf(newcastle, tokyo), cityRepository.savedCities.first())
+        assertEquals(newcastle.id, selectedCityId())
     }
 
     @Test
     fun `restoring an unselected city keeps the selection`() = runTest {
-        cityRepository.saveCity(berlin)
+        cityRepository.saveCity(newcastle)
         cityRepository.saveCity(tokyo)
-        userDataRepository.setSelectedCityId(berlin.id)
+        userDataRepository.setSelectedCityId(newcastle.id)
 
         restoreCity(assertNotNull(removeCity(tokyo.id)))
 
-        assertEquals(berlin.id, selectedCityId())
+        assertEquals(newcastle.id, selectedCityId())
     }
 
     @Test
     fun `restoring doesn't override a selection made after the removal`() = runTest {
-        val paris = berlin.copy(id = 99, name = "Paris")
-        listOf(berlin, tokyo, paris).forEach { cityRepository.saveCity(it) }
-        userDataRepository.setSelectedCityId(berlin.id)
+        listOf(newcastle, tokyo, rioDeJaneiro).forEach { cityRepository.saveCity(it) }
+        userDataRepository.setSelectedCityId(newcastle.id)
 
-        val removal = assertNotNull(removeCity(berlin.id))
-        userDataRepository.setSelectedCityId(paris.id)
+        val removal = assertNotNull(removeCity(newcastle.id))
+        userDataRepository.setSelectedCityId(rioDeJaneiro.id)
         restoreCity(removal)
 
-        assertEquals(paris.id, selectedCityId())
+        assertEquals(rioDeJaneiro.id, selectedCityId())
     }
 
     @Test
     fun `removing a city that isn't saved gives nothing to restore`() = runTest {
-        assertNull(removeCity(berlin.id))
+        assertNull(removeCity(newcastle.id))
     }
 }

@@ -14,8 +14,10 @@ import com.example.madai.core.model.Temperature
 import com.example.madai.core.model.TemperatureUnit
 import com.example.madai.core.model.WeatherCondition
 import com.example.madai.core.model.WindSpeedUnit
-import com.example.madai.core.testing.data.berlin
+import com.example.madai.core.testing.data.newcastle
+import com.example.madai.core.testing.data.rioDeJaneiro
 import com.example.madai.core.testing.data.testForecast
+import com.example.madai.core.testing.data.tokyo
 import com.example.madai.feature.forecast.citylist.CityListScreen
 import com.example.madai.feature.forecast.citylist.CityListUiState
 import com.example.madai.feature.forecast.citylist.CityWeatherSummary
@@ -44,13 +46,10 @@ class ReadmeScreenshotTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
-    // Made-up places, named after their weather.
-    private val sunny = place(1, "City of Shining Sun", WeatherCondition.CLEAR, temperatureCelsius = 24.0)
-    private val rainy = place(2, "Rain Village", WeatherCondition.RAIN, temperatureCelsius = 12.0)
-    private val starry = place(3, "Starry Town", WeatherCondition.CLEAR, temperatureCelsius = 9.0, isDay = false)
-    private val snowy = place(4, "Snowy Hills", WeatherCondition.SNOW, temperatureCelsius = -6.0)
-    private val stormy = place(5, "Thunder Harbor", WeatherCondition.THUNDERSTORM, temperatureCelsius = 17.0)
-    private val places = listOf(sunny, rainy, starry, snowy, stormy)
+    private val rainy = place(tokyo, WeatherCondition.RAIN, temperatureCelsius = 9.0)
+    private val sunny = place(newcastle, WeatherCondition.CLEAR, temperatureCelsius = 24.0)
+    private val stormy = place(rioDeJaneiro, WeatherCondition.THUNDERSTORM, temperatureCelsius = 31.0)
+    private val places = listOf(rainy, sunny, stormy)
 
     @Test
     fun forecast() {
@@ -124,20 +123,13 @@ class ReadmeScreenshotTest {
 
     private class Place(val city: City, val forecast: Forecast)
 
-    private fun place(
-        id: Long,
-        name: String,
-        condition: WeatherCondition,
-        temperatureCelsius: Double,
-        isDay: Boolean = true,
-    ): Place {
-        val forecast = testForecast(id, temperatureCelsius)
+    private fun place(city: City, condition: WeatherCondition, temperatureCelsius: Double): Place {
+        val forecast = testForecast(city.id, temperatureCelsius)
         return Place(
-            // No country, so no flag is shown.
-            city = berlin.copy(id = id, name = name, region = null, country = null, countryCode = null),
+            city = city,
             forecast = forecast.copy(
-                current = forecast.current.copy(condition = condition, isDay = isDay),
-                hourly = forecast.hourly.map { it.copy(condition = condition, isDay = isDay) },
+                current = forecast.current.copy(condition = condition, isDay = true),
+                hourly = forecast.hourly.map { it.copy(condition = condition, isDay = true) },
                 daily = forecast.daily.mapIndexed { index, day ->
                     day.copy(
                         condition = if (index == 0) condition else day.condition,

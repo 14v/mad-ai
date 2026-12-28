@@ -54,7 +54,7 @@ private fun CityItemPreview() {
     BreezeTheme {
         Surface {
             CityItem(
-                city = City(1, "Berlin", "State of Berlin", "Germany", "DE", 52.5, 13.4, "Europe/Berlin"),
+                city = City(1, "Newcastle", "New South Wales", "Australia", "AU", -32.9, 151.8, "Australia/Sydney"),
                 onClick = {},
                 selected = true,
             )

@@ -2,7 +2,7 @@ package com.example.madai.feature.search
 
 import com.example.madai.core.domain.AddCityUseCase
 import com.example.madai.core.domain.RemoveCityUseCase
-import com.example.madai.core.testing.data.berlin
+import com.example.madai.core.testing.data.newcastle
 import com.example.madai.core.testing.data.tokyo
 import com.example.madai.core.testing.repository.TestCityRepository
 import com.example.madai.core.testing.repository.TestForecastRepository
@@ -52,22 +52,22 @@ class SearchViewModelTest {
     @Test
     fun `short query shows saved cities and never searches`() = runTest {
         collectUiState()
-        cityRepository.saveCity(berlin)
-        userDataRepository.setSelectedCityId(berlin.id)
+        cityRepository.saveCity(newcastle)
+        userDataRepository.setSelectedCityId(newcastle.id)
 
         viewModel.onQueryChange("b")
         advanceTimeBy(SEARCH_DEBOUNCE_MILLIS * 2)
 
         val state = viewModel.uiState.value
         assertEquals(SearchResultsUiState.Idle, state.results)
-        assertEquals(listOf(SavedCity(berlin, isSelected = true)), state.savedCities)
+        assertEquals(listOf(SavedCity(newcastle, isSelected = true)), state.savedCities)
     }
 
     @Test
     fun `query is debounced and results mark saved cities`() = runTest {
         collectUiState()
-        cityRepository.saveCity(berlin)
-        cityRepository.searchResults = listOf(berlin, tokyo)
+        cityRepository.saveCity(newcastle)
+        cityRepository.searchResults = listOf(newcastle, tokyo)
 
         viewModel.onQueryChange("Be")
         viewModel.onQueryChange("Ber")
@@ -79,7 +79,7 @@ class SearchViewModelTest {
         assertEquals(
             SearchResultsUiState.Success(
                 query = "Ber",
-                results = listOf(SearchResult(berlin, isSaved = true), SearchResult(tokyo, isSaved = false)),
+                results = listOf(SearchResult(newcastle, isSaved = true), SearchResult(tokyo, isSaved = false)),
             ),
             viewModel.uiState.value.results,
         )
@@ -91,16 +91,16 @@ class SearchViewModelTest {
         cityRepository.searchError = IOException()
         networkMonitor.setConnected(false)
 
-        viewModel.onQueryChange("Berlin")
+        viewModel.onQueryChange("Newcastle")
         advanceTimeBy(SEARCH_DEBOUNCE_MILLIS + 1)
         assertEquals(SearchResultsUiState.Error(isOffline = true), viewModel.uiState.value.results)
 
         cityRepository.searchError = null
-        cityRepository.searchResults = listOf(berlin)
+        cityRepository.searchResults = listOf(newcastle)
         viewModel.retry()
         runCurrent()
         assertEquals(
-            SearchResultsUiState.Success("Berlin", listOf(SearchResult(berlin, isSaved = false))),
+            SearchResultsUiState.Success("Newcastle", listOf(SearchResult(newcastle, isSaved = false))),
             viewModel.uiState.value.results,
         )
     }
@@ -126,9 +126,9 @@ class SearchViewModelTest {
         collectUiState()
         forecastRepository.refreshError = IOException()
 
-        viewModel.onResultClick(berlin)
+        viewModel.onResultClick(newcastle)
         runCurrent()
 
-        assertEquals(berlin.id, viewModel.uiState.value.openCityId)
+        assertEquals(newcastle.id, viewModel.uiState.value.openCityId)
     }
 }
