@@ -65,10 +65,10 @@ import com.example.madai.core.designsystem.icon.BreezeIcons
 import com.example.madai.core.designsystem.theme.BreezeTheme
 import com.example.madai.core.model.City
 import com.example.madai.core.model.TemperatureUnit
+import com.example.madai.core.ui.AnimatedWeatherIcon
 import com.example.madai.core.ui.OfflineBanner
 import com.example.madai.core.ui.countryFlagEmoji
 import com.example.madai.core.ui.format
-import com.example.madai.core.ui.iconRes
 import com.example.madai.core.ui.labelRes
 import com.example.madai.feature.forecast.R
 import kotlin.math.roundToInt
@@ -379,11 +379,11 @@ private fun CityWeatherCard(
                 }
             }
             summary.current?.let { current ->
-                Icon(
-                    painter = painterResource(current.condition.iconRes(current.isDay)),
-                    contentDescription = null,
+                AnimatedWeatherIcon(
+                    condition = current.condition,
+                    isDay = current.isDay,
+                    windSpeed = current.windSpeed,
                     modifier = Modifier.size(40.dp),
-                    tint = MaterialTheme.colorScheme.primary,
                 )
                 Text(text = current.temperature.format(unit), style = MaterialTheme.typography.displaySmall)
             } ?: Spacer(Modifier.size(40.dp))

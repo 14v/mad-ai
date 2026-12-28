@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -46,6 +47,7 @@ import com.example.madai.core.model.DailyWeather
 import com.example.madai.core.model.HourlyWeather
 import com.example.madai.core.model.TemperatureUnit
 import com.example.madai.core.model.WindSpeedUnit
+import com.example.madai.core.ui.AnimatedWeatherIcon
 import com.example.madai.core.ui.format
 import com.example.madai.core.ui.iconRes
 import com.example.madai.core.ui.labelRes
@@ -75,11 +77,11 @@ internal fun CurrentConditions(
             modifier = Modifier.semantics { heading() },
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                painter = painterResource(current.condition.iconRes(current.isDay)),
-                contentDescription = null,
+            AnimatedWeatherIcon(
+                condition = current.condition,
+                isDay = current.isDay,
+                windSpeed = current.windSpeed,
                 modifier = Modifier.size(72.dp),
-                tint = MaterialTheme.colorScheme.primary,
             )
             Text(text = current.temperature.format(unit), style = MaterialTheme.typography.displayLarge)
         }
@@ -154,7 +156,12 @@ private fun HourItem(hour: HourlyWeather, unit: TemperatureUnit, isNow: Boolean)
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(time, style = MaterialTheme.typography.labelMedium)
-        Icon(painterResource(hour.condition.iconRes(hour.isDay)), null, Modifier.size(28.dp))
+        Icon(
+            painter = painterResource(hour.condition.iconRes(hour.isDay)),
+            contentDescription = null,
+            modifier = Modifier.size(28.dp),
+            tint = Color.Unspecified,
+        )
         Text(temperature, style = MaterialTheme.typography.titleMedium)
         Text(
             text = hour.precipitationProbability?.takeIf { it > 0 }?.let { "$it%" } ?: "",
@@ -197,6 +204,7 @@ private fun DayRow(day: DailyWeather, unit: TemperatureUnit, isToday: Boolean, w
             painterResource(day.condition.iconRes()),
             contentDescription = stringResource(day.condition.labelRes()),
             modifier = Modifier.size(24.dp),
+            tint = Color.Unspecified,
         )
         Text(
             text = day.precipitationProbabilityMax?.takeIf { it > 0 }?.let { "$it%" } ?: "",

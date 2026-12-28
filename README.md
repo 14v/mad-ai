@@ -113,7 +113,7 @@ core/
   domain            Use cases for logic spanning several repositories
   designsystem      Theme (brand + dynamic color), typography, Material Symbols icons, base components
   ui                Domain-aware UI: condition icons/labels, unit formatting, CityItem,
-                    weather-tinted backgrounds, OfflineBanner
+                    weather-colored backgrounds, animated WeatherScene, OfflineBanner
   testing           Test doubles (repositories, NetworkMonitor, SyncManager), MainDispatcherRule, test data
 feature/
   forecast          City list (current conditions, swipe to reveal remove, with undo) and the full forecast screen

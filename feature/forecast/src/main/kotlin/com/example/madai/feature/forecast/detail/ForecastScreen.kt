@@ -48,6 +48,7 @@ import com.example.madai.core.model.WeatherCondition
 import com.example.madai.core.model.WindSpeed
 import com.example.madai.core.model.WindSpeedUnit
 import com.example.madai.core.ui.OfflineBanner
+import com.example.madai.core.ui.WeatherScene
 import com.example.madai.core.ui.weatherBackgroundBrush
 import com.example.madai.feature.forecast.R
 import kotlin.time.Instant
@@ -110,6 +111,14 @@ internal fun ForecastScreen(
             .fillMaxSize()
             .background(weatherBackgroundBrush(current?.condition, current?.isDay ?: true)),
     ) {
+        if (current != null) {
+            WeatherScene(
+                condition = current.condition,
+                isDay = current.isDay,
+                windSpeed = current.windSpeed,
+                windDirectionDegrees = current.windDirectionDegrees,
+            )
+        }
         Scaffold(
             containerColor = Color.Transparent,
             snackbarHost = { SnackbarHost(snackbarHostState) },

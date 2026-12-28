@@ -8,39 +8,48 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import com.example.madai.core.model.WeatherCondition
 
 /**
- * A subtle top-to-bottom gradient tinted by the current weather. It blends the accent into the
- * theme's surface color, so it works in light, dark and dynamic color schemes and keeps text legible.
+ * A bright top-to-bottom gradient in the colors of the current weather, fading into the theme's
+ * surface color. Light and dark themes use different sky colors so text stays legible on both.
  */
 @Composable
 fun weatherBackgroundBrush(condition: WeatherCondition?, isDay: Boolean): Brush {
     val surface = MaterialTheme.colorScheme.surface
-    val accent = condition?.accentColor(isDay) ?: MaterialTheme.colorScheme.primary
-    val top by animateColorAsState(
-        targetValue = lerp(surface, accent, fraction = 0.35f),
+    val sky by animateColorAsState(
+        targetValue = condition?.skyColor(isDay, darkTheme = surface.isDark())
+            ?: lerp(surface, MaterialTheme.colorScheme.primary, fraction = 0.35f),
         animationSpec = tween(durationMillis = 600),
         label = "weatherBackground",
     )
-    return Brush.verticalGradient(listOf(top, surface))
+    return Brush.verticalGradient(listOf(sky, surface))
 }
 
-private fun WeatherCondition.accentColor(isDay: Boolean): Color = when (this) {
-    WeatherCondition.CLEAR -> if (isDay) Color(0xFF4FA3F7) else Color(0xFF283593)
+/** Follows the theme in use, which can differ from the system's dark mode setting. */
+internal fun Color.isDark(): Boolean = luminance() < 0.5f
 
-    WeatherCondition.MAINLY_CLEAR, WeatherCondition.PARTLY_CLOUDY ->
-        if (isDay) Color(0xFF7DB4E6) else Color(0xFF37474F)
+internal fun WeatherCondition.skyColor(isDay: Boolean, darkTheme: Boolean): Color = when (this) {
+    WeatherCondition.CLEAR -> when {
+        isDay -> if (darkTheme) Color(0xFF01649E) else Color(0xFF5CC8FF)
+        else -> if (darkTheme) Color(0xFF283593) else Color(0xFF9FA8F0)
+    }
 
-    WeatherCondition.OVERCAST, WeatherCondition.FOG -> Color(0xFF90A4AE)
+    WeatherCondition.MAINLY_CLEAR, WeatherCondition.PARTLY_CLOUDY -> when {
+        isDay -> if (darkTheme) Color(0xFF1F6A9A) else Color(0xFF82CFFA)
+        else -> if (darkTheme) Color(0xFF303F7A) else Color(0xFFABB4E8)
+    }
 
-    WeatherCondition.DRIZZLE, WeatherCondition.RAIN, WeatherCondition.RAIN_SHOWERS -> Color(0xFF546E7A)
+    WeatherCondition.OVERCAST, WeatherCondition.FOG, WeatherCondition.UNKNOWN ->
+        if (darkTheme) Color(0xFF455A68) else Color(0xFFB3C5D3)
+
+    WeatherCondition.DRIZZLE, WeatherCondition.RAIN, WeatherCondition.RAIN_SHOWERS ->
+        if (darkTheme) Color(0xFF01579B) else Color(0xFF6DB9EE)
 
     WeatherCondition.FREEZING_DRIZZLE, WeatherCondition.FREEZING_RAIN,
     WeatherCondition.SNOW, WeatherCondition.SNOW_SHOWERS,
-    -> Color(0xFF81D4FA)
+    -> if (darkTheme) Color(0xFF00688B) else Color(0xFFA5E3F7)
 
-    WeatherCondition.THUNDERSTORM -> Color(0xFF5E35B1)
-
-    WeatherCondition.UNKNOWN -> Color(0xFF90A4AE)
+    WeatherCondition.THUNDERSTORM -> if (darkTheme) Color(0xFF4527A0) else Color(0xFFB39DDB)
 }
