@@ -287,6 +287,7 @@ The Gradle daemon runs on JDK 21 (pinned in `gradle/gradle-daemon-jvm.properties
 ./gradlew test                 # JVM + Robolectric unit tests
 ./gradlew verifyRoborazziDebug # screenshot tests (compare with references)
 ./gradlew recordRoborazziDebug # re-record reference screenshots
+./gradlew updateReadmeScreenshots # re-record and copy the README screenshots to readme/
 ./gradlew :app:generateBaselineProfile                 # baseline profile (managed emulator)
 ./gradlew :benchmarks:connectedBenchmarkReleaseAndroidTest  # startup benchmark (connected device)
 ./gradlew spotlessApply        # format
