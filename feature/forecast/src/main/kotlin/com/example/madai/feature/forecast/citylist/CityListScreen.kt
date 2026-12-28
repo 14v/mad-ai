@@ -1,16 +1,23 @@
 package com.example.madai.feature.forecast.citylist
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.DraggableAnchors
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.anchoredDraggable
+import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
@@ -25,26 +32,29 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxDefaults
-import androidx.compose.material3.SwipeToDismissBoxState
-import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,6 +71,7 @@ import com.example.madai.core.ui.format
 import com.example.madai.core.ui.iconRes
 import com.example.madai.core.ui.labelRes
 import com.example.madai.feature.forecast.R
+import kotlin.math.roundToInt
 
 @Composable
 fun CityListRoute(
@@ -183,6 +194,9 @@ private fun CityList(
     onAddCityClick: () -> Unit,
     onRemoveCity: (cityId: Long) -> Unit,
 ) {
+    // At most one card shows its remove button at a time.
+    var revealedCityId by remember { mutableStateOf<Long?>(null) }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         // Bottom padding keeps the last card clear of the FAB.
@@ -203,12 +217,29 @@ private fun CityList(
         }
         items(uiState.cities, key = { it.city.id }) { summary ->
             val removeLabel = stringResource(R.string.feature_forecast_remove_city, summary.city.name)
-            SwipeToRemove(onRemove = { onRemoveCity(summary.city.id) }, modifier = Modifier.animateItem()) {
+            val revealed = summary.city.id == revealedCityId
+            SwipeToRevealRemove(
+                revealed = revealed,
+                onRevealedChange = { reveal ->
+                    if (reveal) {
+                        revealedCityId = summary.city.id
+                    } else if (revealedCityId == summary.city.id) {
+                        revealedCityId = null
+                    }
+                },
+                removeLabel = removeLabel,
+                onRemove = {
+                    // A city brought back by undo starts closed.
+                    revealedCityId = null
+                    onRemoveCity(summary.city.id)
+                },
+                modifier = Modifier.animateItem(),
+            ) {
                 CityWeatherCard(
                     summary = summary,
                     unit = uiState.temperatureUnit,
                     selected = summary.city.id == uiState.selectedCityId,
-                    onClick = { onCityClick(summary.city.id) },
+                    onClick = { if (revealed) revealedCityId = null else onCityClick(summary.city.id) },
                     // Swiping isn't possible with a screen reader or switch access.
                     modifier = Modifier.semantics {
                         customActions = listOf(
@@ -224,38 +255,76 @@ private fun CityList(
     }
 }
 
-/** Swipe towards the start edge to remove. */
+private val RemoveButtonWidth = 88.dp
+private val RemoveButtonGap = 8.dp
+
+/** Swipe towards the start edge to reveal a remove button; only tapping the button removes. */
 @Composable
-private fun SwipeToRemove(onRemove: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val positionalThreshold = SwipeToDismissBoxDefaults.positionalThreshold
-    // Not rememberSwipeToDismissBoxState(): it is saveable, so a city brought back by undo could
-    // restore the swiped-away state and be removed again.
-    val state = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, positionalThreshold) }
-    SwipeToDismissBox(
-        state = state,
-        backgroundContent = {
-            // Only while swiping: otherwise the color would show through at the card's rounded corners.
-            if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.errorContainer, CardDefaults.shape)
-                        .padding(horizontal = 24.dp),
-                    contentAlignment = Alignment.CenterEnd,
-                ) {
-                    Icon(
-                        painter = painterResource(BreezeIcons.Delete),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onErrorContainer,
-                    )
-                }
+private fun SwipeToRevealRemove(
+    revealed: Boolean,
+    onRevealedChange: (Boolean) -> Unit,
+    removeLabel: String,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val revealDistance = with(LocalDensity.current) { (RemoveButtonWidth + RemoveButtonGap).toPx() }
+    // The value is whether the remove button is revealed.
+    val state = remember(revealDistance) {
+        AnchoredDraggableState(
+            initialValue = revealed,
+            anchors = DraggableAnchors {
+                false at 0f
+                true at -revealDistance
+            },
+        )
+    }
+    val currentOnRevealedChange by rememberUpdatedState(onRevealedChange)
+    LaunchedEffect(state, state.settledValue) { currentOnRevealedChange(state.settledValue) }
+    LaunchedEffect(state, revealed) { if (state.settledValue != revealed) state.animateTo(revealed) }
+
+    // Absent while closed: it would show through at the card's rounded corners and be focusable.
+    val buttonVisible by remember(state) { derivedStateOf { state.requireOffset() < 0f } }
+
+    Box(modifier) {
+        if (buttonVisible) {
+            Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
+                RemoveButton(label = removeLabel, onClick = onRemove)
             }
-        },
-        modifier = modifier,
-        enableDismissFromStartToEnd = false,
-        onDismiss = { onRemove() },
+        }
+        Box(
+            Modifier
+                .offset { IntOffset(x = state.requireOffset().roundToInt(), y = 0) }
+                .anchoredDraggable(state, Orientation.Horizontal),
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun RemoveButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .width(RemoveButtonWidth)
+            .fillMaxHeight()
+            .semantics { contentDescription = label },
+        shape = CardDefaults.shape,
+        color = MaterialTheme.colorScheme.errorContainer,
     ) {
-        content()
+        Column(
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(painterResource(BreezeIcons.Delete), contentDescription = null)
+            Text(
+                text = stringResource(R.string.feature_forecast_remove),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

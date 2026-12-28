@@ -33,6 +33,8 @@ class CityListScreenTest {
 
     private fun string(id: Int, vararg args: Any) = composeTestRule.activity.getString(id, *args)
 
+    private fun removeLabel(cityName: String) = string(R.string.feature_forecast_remove_city, cityName)
+
     private fun success(vararg rows: CityWeatherSummary) = CityListUiState.Success(
         cities = rows.toList(),
         selectedCityId = null,
@@ -95,7 +97,7 @@ class CityListScreenTest {
     }
 
     @Test
-    fun swipedCity_isRemoved_andUndoBringsItBack() {
+    fun swipedCity_isRemovedWithButton_andUndoBringsItBack() {
         val rows = listOf(CityWeatherSummary(berlin, null, null), CityWeatherSummary(tokyo, null, null))
         var uiState by mutableStateOf(success(*rows.toTypedArray()))
         val removed = mutableListOf<Long>()
@@ -118,13 +120,43 @@ class CityListScreenTest {
         }
 
         composeTestRule.onNodeWithText(berlin.name, substring = true).performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+        // Swiping alone only reveals the button.
+        assertEquals(emptyList(), removed)
+        composeTestRule.onNodeWithContentDescription(removeLabel(berlin.name)).performClick()
         composeTestRule.onNodeWithText(string(R.string.feature_forecast_city_removed, berlin.name)).assertIsDisplayed()
         composeTestRule.onNodeWithText(string(R.string.feature_forecast_undo)).performClick()
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithText(berlin.name, substring = true).assertIsDisplayed()
-        // Exactly once: the restored row must not come back in its swiped-away state.
+        // The restored row comes back closed.
+        composeTestRule.onNodeWithContentDescription(removeLabel(berlin.name)).assertDoesNotExist()
         assertEquals(listOf(berlin.id), removed)
+    }
+
+    @Test
+    fun swipingAnotherCity_hidesThePreviousRemoveButton() {
+        setContent(success(CityWeatherSummary(berlin, null, null), CityWeatherSummary(tokyo, null, null)))
+
+        composeTestRule.onNodeWithText(berlin.name, substring = true).performTouchInput { swipeLeft() }
+        composeTestRule.onNodeWithContentDescription(removeLabel(berlin.name)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(tokyo.name, substring = true).performTouchInput { swipeLeft() }
+
+        composeTestRule.onNodeWithContentDescription(removeLabel(tokyo.name)).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(removeLabel(berlin.name)).assertDoesNotExist()
+    }
+
+    @Test
+    fun tappingASwipedCity_hidesTheRemoveButton_withoutOpeningIt() {
+        val opened = mutableListOf<Long>()
+        setContent(success(CityWeatherSummary(berlin, null, null)), onCityClick = { opened += it })
+
+        composeTestRule.onNodeWithText(berlin.name, substring = true).performTouchInput { swipeLeft() }
+        composeTestRule.onNodeWithContentDescription(removeLabel(berlin.name)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(berlin.name, substring = true).performClick()
+
+        composeTestRule.onNodeWithContentDescription(removeLabel(berlin.name)).assertDoesNotExist()
+        assertEquals(emptyList(), opened)
     }
 
     @Test
@@ -134,7 +166,7 @@ class CityListScreenTest {
 
         val actions = composeTestRule.onNodeWithText(berlin.name, substring = true)
             .fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty()
-        val label = string(R.string.feature_forecast_remove_city, berlin.name)
+        val label = removeLabel(berlin.name)
         composeTestRule.runOnIdle { actions.single { it.label == label }.action() }
 
         assertEquals(listOf(berlin.id), removed)
